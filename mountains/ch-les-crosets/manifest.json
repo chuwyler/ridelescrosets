@@ -1,0 +1,214 @@
+{
+  "id": "ch-les-crosets",
+  "name": "Les Crosets",
+  "origin": [
+    2551000,
+    1118000
+  ],
+  "crs": "EPSG:2056",
+  "starts": [
+    {
+      "name": "Pointe de Ripaille",
+      "x": 1323.45,
+      "z": 4697.79,
+      "heading": 30
+    },
+    {
+      "name": "Chaudron",
+      "x": 2337,
+      "z": 3829,
+      "heading": 214
+    },
+    {
+      "name": "Croix de Culet (Gondelstation)",
+      "x": 3150,
+      "z": 4067,
+      "heading": 235
+    },
+    {
+      "name": "Chavanette (Mur Suisse)",
+      "x": 119,
+      "z": 4211,
+      "heading": 90
+    },
+    {
+      "name": "Talabfahrt",
+      "x": 1571,
+      "z": 4606,
+      "heading": 110
+    },
+    {
+      "name": "Crosets start",
+      "x": 2732.8,
+      "z": 3818,
+      "heading": 332.5
+    },
+    {
+      "name": "Planachaux start",
+      "x": 2984.8,
+      "z": 4055.1,
+      "heading": 155
+    },
+    {
+      "name": "Pauvre Conche start",
+      "x": 1385.1,
+      "z": 3427.4,
+      "heading": 125.9
+    },
+    {
+      "name": "Portes du Soleil start",
+      "x": 1403.8,
+      "z": 2208.4,
+      "heading": 113
+    }
+  ],
+  "summit": {
+    "x": 945,
+    "z": 2349,
+    "heading": 129.7121229959632
+  },
+  "labels": [
+    {
+      "kind": "peak",
+      "text": "Croix du Culet",
+      "x": 3195.37,
+      "z": 4016.33,
+      "elevation": 1957
+    },
+    {
+      "kind": "peak",
+      "text": "Pas de Chavanette",
+      "x": 105.93,
+      "z": 4324.49,
+      "elevation": 2184
+    },
+    {
+      "kind": "peak",
+      "text": "Pauvre Conche",
+      "x": 1236.98,
+      "z": 3494.81,
+      "elevation": 1976
+    },
+    {
+      "kind": "peak",
+      "text": "Croix de l'Hiver",
+      "x": 1485.1,
+      "z": 2102.94,
+      "elevation": 2155
+    },
+    {
+      "kind": "peak",
+      "text": "Point de l'Au",
+      "x": 2877.88,
+      "z": 1321.02,
+      "elevation": 2152
+    },
+    {
+      "kind": "peak",
+      "text": "Pas de la Chaux des Rosées",
+      "x": 247.52,
+      "z": 439.47,
+      "elevation": 2088
+    },
+    {
+      "kind": "peak",
+      "text": "Pointe de Chavanette",
+      "x": 223.49,
+      "z": 3754.7,
+      "elevation": 2217
+    },
+    {
+      "kind": "peak",
+      "text": "Grande Conche",
+      "x": 860.4,
+      "z": 3179.59,
+      "elevation": 2146
+    },
+    {
+      "kind": "peak",
+      "text": "Pointe des Mossettes",
+      "x": 969.37,
+      "z": 2352,
+      "elevation": 2263
+    },
+    {
+      "kind": "peak",
+      "text": "Collines des Crosets",
+      "x": 1898.02,
+      "z": 2329.8,
+      "elevation": 2032
+    },
+    {
+      "kind": "peak",
+      "text": "Pointe de Ripaille",
+      "x": 1323.45,
+      "z": 4697.79,
+      "elevation": 1924
+    },
+    {
+      "kind": "peak",
+      "text": "La Croix de l'Aiguille",
+      "x": 4307,
+      "z": 1729,
+      "elevation": 1867
+    },
+    {
+      "kind": "peak",
+      "text": "Grande Aiguille",
+      "x": 3260,
+      "z": 324.99,
+      "elevation": 1944
+    }
+  ],
+  "credit": "© swisstopo",
+  "description": "Explore a 6 × 6 km sector around Les Crosets.",
+  "source": "swisstopo swissALTI3D 2024 supplies ground heights. OpenStreetMap supplies mapped features. Buildings, tower positions and piste widths are approximations. Canopy estimates use swisstopo swissSURFACE3D Raster 2021, 2022. The distant horizon repeats the sector edges.",
+  "country": "Switzerland",
+  "schema": 1,
+  "sizeMetres": 6000,
+  "layers": {
+    "height": {
+      "path": "mountains/ch-les-crosets/height.gz",
+      "provider": "swisstopo swissALTI3D 2024",
+      "side": 3000,
+      "spacingMetres": 2,
+      "sha256": "4cb5af749f9669d86ec44c144eb40ba3af4528173a3971ee4646f8d4004d7945"
+    },
+    "horizon": {
+      "path": "mountains/ch-les-crosets/horizon.gz",
+      "provider": "swisstopo swissALTI3D 2024 (edge extension)",
+      "side": 1201,
+      "spacingMetres": 50,
+      "sha256": "1d07eb8a6e86cd53ef80cb65f6c5f18d37f536191c709eb2700eba3edf2ad092"
+    },
+    "water": {
+      "path": "mountains/ch-les-crosets/water.gz",
+      "provider": "OpenStreetMap",
+      "side": 3000,
+      "spacingMetres": 2,
+      "sha256": "18cea96919d67fc9eef8386b317983a8c745e6a1597a1377c228985b42ad6c2d"
+    },
+    "trees": {
+      "path": "mountains/ch-les-crosets/trees.gz",
+      "provider": "swisstopo swissSURFACE3D Raster 2021, 2022",
+      "side": 1000,
+      "spacingMetres": 6,
+      "sha256": "fd54cbd0340ff996231f679e69835afe23019f16c22ec31ee0be691376648fff"
+    },
+    "roads": {
+      "path": "mountains/ch-les-crosets/roads.json",
+      "provider": "OpenStreetMap",
+      "sha256": "b7e153f027a06661d46e48d4ad26175e840cabecf29ca557c56217e6c379ebeb"
+    },
+    "pistes": {
+      "path": "mountains/ch-les-crosets/pistes.json",
+      "provider": "OpenStreetMap",
+      "sha256": "f84bf9366ef3bbeeb27fa0d46ae9150b72783d2cbe69616c4c460affb6c85db2"
+    },
+    "features": {
+      "path": "mountains/ch-les-crosets/features.json",
+      "provider": "OpenStreetMap",
+      "sha256": "4207334ebefc8d58054c268e454b2017d852c5161fbd5b834b05f807f8bfe1e6"
+    }
+  }
+}
