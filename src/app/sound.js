@@ -21,12 +21,30 @@ export function sound(land){
       music.gain.setTargetAtTime(next,ctx.currentTime,.085);level=next;
     }
   }
+  // Only accept a supplied clip from the trusted embedding page.
+  let pending;
+  function decodeCabin(bytes){
+    ctx.decodeAudioData(bytes).then(b=>track=b).catch(()=>console.warn('Cannot decode cabin audio'));
+  }
+  if(hut&&!CABIN_AUDIO&&window.parent!==window){
+    const host='https://arrharrplanachaux.ch';
+    function receive(e){
+      if(e.origin!==host||e.source!==window.parent||e.data?.type!=='ride:cabin')return;
+      const bytes=e.data.bytes;
+      if(!(bytes instanceof ArrayBuffer)||!bytes.byteLength||bytes.byteLength>16777216)return;
+      window.removeEventListener('message',receive);
+      if(ctx)decodeCabin(bytes);
+      else pending=bytes;
+    }
+    window.addEventListener('message',receive);
+    window.parent.postMessage({type:'ride:ready'},host);
+  }
   function init(){
     if(ctx||!window.AudioContext)return;
     ctx=new AudioContext();volume=ctx.createGain();volume.gain.value=enabled?1:0;volume.connect(ctx.destination);
     music=ctx.createGain();music.gain.value=0;music.connect(volume);
-    // Local builds may supply an optional track. The public game is silent here.
-    if(hut && CABIN_AUDIO)ctx.decodeAudioData(Uint8Array.from(atob(CABIN_AUDIO),c=>c.charCodeAt(0)).buffer).then(b=>track=b).catch(()=>console.warn('Cannot decode cabin audio'));
+    if(hut&&CABIN_AUDIO)decodeCabin(Uint8Array.from(atob(CABIN_AUDIO),c=>c.charCodeAt(0)).buffer);
+    else if(pending){decodeCabin(pending);pending=null}
     const buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);
     const samples=buffer.getChannelData(0);
     for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
