@@ -100,10 +100,22 @@ for(const d of mountain.starts.slice(0,5)){
   }
 }
 
-const {toggleVehicle,walk}=await import('../src/physics/parking.js');
+const {beginTransfer,advanceTransfer,toggleVehicle,walk}=await import('../src/physics/parking.js');
 for(const sport of ['sled','ratrac']){
   for(const d of mountain.starts.slice(0,5)){
     const vehicle={...start(land,{...d,heading:d.heading*rad}),sport};
+    let state=vehicle;
+    for(const exiting of [true,false]){
+      state=beginTransfer(land,state);
+      if(!state.transfer)throw Error('Cannot start transfer '+state);
+      let opened=false;
+      for(let i=0;i<500&&state.transfer;i++){
+        opened||=state.transfer.door>.99;
+        state=advanceTransfer(land,state,1/120);
+        if(!Number.isFinite(state.y))throw Error('Invalid step height');
+      }
+      if(!opened||state.transfer||!!state.parked!==exiting)throw Error('Incomplete transfer');
+    }
     const driver=toggleVehicle(land,vehicle);
     if(!driver.parked)throw Error(sport+' exit at '+d.name+': '+driver);
     if(toggleVehicle(land,driver).sport!==sport)throw Error('Remount failed');

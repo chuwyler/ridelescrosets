@@ -31,8 +31,12 @@ export function makeRatrac(mount,shadow,sun,land){
   box(root,red,0,1.74,.33,2.18,.66,1.24,.14);
   box(root,black,0,1.69,.98,1.7,.45,.09);
   for(let j=0;j<5;j++)box(root,steel,0,1.53+.08*j,1.04,1.64,.024,.04);
-  box(root,red,0,1.6,-1.33,2.37,.61,2.22,.13);
-  box(root,glass,0,2.35,-1.27,2.26,1.22,2.02,.16);
+  const doors=[];
+  box(root,red,0,1.61,-2.28,2.37,.6,.31,.08);
+  box(root,red,0,1.61,-.42,2.37,.6,.39,.07);
+  box(root,black,0,1.43,-1.3,2.28,.09,1.57);
+  box(root,black,0,1.86,-1.15,.62,.16,.65,.07);
+  box(root,glass,0,2.35,-.31,2.26,1.22,.12,.04);
   box(root,glass,0,2.34,-2.27,2.1,1.13,.14,.05).rotation.x=-.14;
   box(root,red,0,2.99,-1.22,2.53,.21,2.35,.09);
   box(root,0xf1f6ff,0,3.1,-1.22,2.34,.083,2.17,.04);
@@ -59,8 +63,18 @@ export function makeRatrac(mount,shadow,sun,land){
     }
     const belt=new T.InstancedMesh(new T.BoxGeometry(1.18,.094,.126),material(0x50585d),44);
     root.add(belt);belts.push(belt);
-    for(const z of [-2.21,-1.01,-.32])box(root,red,side*1.108,2.39,z,.11,1.15,.1);
-    box(root,black,side*1.14,1.95,-1.28,.1,.12,1.96);
+    for(const z of [-2.21,-.32])box(root,red,side*1.108,2.39,z,.11,1.15,.1);
+    const door=new T.Group();root.add(door);doors.push({side,door});
+    door.position.set(side*1.13,1.42,-2.14);
+    box(door,red,0,.262,.775,.105,.525,1.55,.036);
+    box(door,glass,0,.986,.775,.069,.944,1.55,.03);
+    for(const z of [.04,1.13,1.52])box(door,red,0,1,z,.089,.99,.054);
+    for(const y of [.526,1.45])box(door,black,0,y,.775,.097,.058,1.55);
+    box(door,steel,.059*side,.105,.775,.02,.047,1.5);
+    box(door,0x373f43,.064*side,.27,1.31,.06,.075,.27,.025);
+    for(const y of [.18,1.28])rod(door,steel,.03,[0,y,0],[0,y+.13,0]);
+    box(root,steel,side*2.01,.63,-1.08,.28,.065,.67);
+    for(const z of [-1.37,-.79])rod(root,black,.033,[side*1.85,1.16,z],[side*2.04,.63,z]);
     rod(root,black,.03,[x*.79,2.83,-2.1],[x*1.14,2.62,-2.19]);
     box(root,black,x*1.14,2.5,-2.19,.19,.38,.12,.05);
     for(const z of [-2.38,-.06]){
@@ -105,17 +119,14 @@ export function makeRatrac(mount,shadow,sun,land){
     for(let j=0;j<3;j++){
       box(root,0xf6f5ed,d*(.76+j*.12),1.72,1.067,.077,.168,.02).rotation.z=-d*.42;
     }
-    box(root,steel,d*1.195,1.52,-1.43,.019,.052,1.59);
     // Window seals, wipers, grab handles, steps and work lights.
     for(const y of [1.96,2.86]){
       box(root,rubber,0,y,-.242,2.19,.057,.046);
-      box(root,rubber,1.126*d,y,-1.27,.046,.055,1.88);
     }
     rod(root,black,.019,[.87*d,1.91,-2.433],[.46*d,2.42,-2.362]);
     rod(root,rubber,.027,[.17*d,2.24,-2.389],[.79*d,2.59,-2.34]);
     rod(root,black,.018,[.95*d,1.97,-.187],[.39*d,2.55,-.185]);
     rod(root,rubber,.022,[.14*d,2.36,-.186],[.65*d,2.73,-.186]);
-    box(root,graphite,1.19*d,1.69,-.79,.06,.075,.27,.025);
     box(root,steel,1.44*d,1.23,-1.21,.29,.06,1.84);
     for(let j=0;j<13;j++)box(root,rubber,1.46*d,1.267,-2+j*.13,.2,.018,.04);
     hose(root,.032,chrome,[d*1.13,2.52,-.42],[d*1.24,2.47,-.42],[d*1.24,1.72,-.42],[d*1.16,1.62,-.42]);
@@ -175,6 +186,7 @@ export function makeRatrac(mount,shadow,sun,land){
   return s=>{
     const a=Math.sin(s.heading),b=Math.cos(s.heading);
     const {gx,gz}=land.slope(s.x,s.z,2.4);
+    for(const {side,door} of doors)door.rotation.y=s.transfer?.side===side?side*s.transfer.door*1.48:0;
     driver.visible=!!s.dance&&!s.empty;
     if(driver.visible){
       driver.position.set(0,1.25+.96*s.dance,-1.22);

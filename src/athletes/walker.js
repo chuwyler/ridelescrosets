@@ -15,8 +15,22 @@ export function makeWalker(mount,shadow,sun,land){
     return (s,w,t,stride,phase)=>{
       const z=d*.29*stride*Math.sin(phase),x=d*.15;
       const c=Math.cos(s.heading),a=Math.sin(s.heading);
-      const y=s.cab?0:land.height(s.x+x*c-z*a,s.z+x*a+z*c)-s.y;
+      const y=s.cab||s.transfer?0:land.height(s.x+x*c-z*a,s.z+x*a+z*c)-s.y;
       boot.position.set(x,.09+y+.14*stride*Math.max(0,d*Math.cos(phase)),z-.05);
+      if(s.transfer){
+        const {progress:t,side,cat}=s.transfer;
+        const ease=(a,b)=>T.MathUtils.smoothstep(t,a,b);
+        if(cat){
+          const lift=d===side?.32:.45;
+          boot.position.y+=.28*Math.sin(Math.PI*ease(lift,lift+.24));
+          boot.position.x+=d*.13*Math.sin(Math.PI*ease(.24,.68));
+        }else{
+          const far=d!==side,f=ease(.12,.52);
+          boot.position.x+=d*.17*(1-f);
+          boot.position.z+=far?.38*Math.sin(Math.PI*f):0;
+          boot.position.y+=far?.62*Math.sin(Math.PI*f):.09*Math.sin(Math.PI*ease(.46,.68));
+        }
+      }
       const hip=body.position.clone().add(v(.115*d,0,0));
       const ankle=boot.position.clone().add(v(0,.04,.05));
       l.knee.position.lerpVectors(ankle,hip,.5).z-=.105+.07*w;
@@ -24,6 +38,13 @@ export function makeWalker(mount,shadow,sun,land){
       const sh=v(.19*d,.42,0).applyQuaternion(body.quaternion).add(body.position);
       const hand=l.glove.position.copy(sh).add(v(.065*d,-.55,-.05-z));
       const elbow=v(.11*d,-.28,.04-z*.5).add(sh);
+      if(s.transfer){
+        const {progress:t,side,cat}=s.transfer;
+        const grip=1-T.MathUtils.smoothstep(.32,.64,t);
+        hand.lerp(v(d*.32,cat?1.02:.75,cat?-.31:-.46),grip);
+        elbow.lerp(v(d*.347,cat?.82:.69,-.12),grip);
+        if(cat&&d===side)hand.x+=.19*s.transfer.door;
+      }
       const raise=w||(d>0?s.fist||0:0);
       hand.lerp(sh.clone().add(v(.2*d,.46+.09*Math.cos(t+d*.65),-.1)),raise);
       elbow.lerp(sh.clone().add(v(.28*d,.17,.04)),raise);
@@ -32,9 +53,16 @@ export function makeWalker(mount,shadow,sun,land){
     };
   });
   return s=>{
-    const w=s.dance||0,t=s.beat||0,stride=s.cab?0:Math.min(1,s.v),phase=s.travel*5;
+    const w=s.dance||0,t=s.beat||0,stride=s.transfer?.stride??(s.cab?0:Math.min(1,s.v)),phase=s.transfer?.phase??s.travel*5;
     body.position.set(.065*w*Math.sin(t),.91-.09*w*Math.abs(Math.sin(t))+.036*stride*Math.cos(2*phase),0);
     body.rotation.set(-.1,.17*w*Math.sin(t),-.17*w*Math.cos(t));
+    if(s.transfer){
+      const {progress:t,cat,side}=s.transfer;
+      const crouch=1-T.MathUtils.smoothstep(cat?.34:0,cat?.67:.22,t);
+      body.position.y-=(cat?.29:.411)*crouch;
+      body.rotation.x-=.34*(1-T.MathUtils.smoothstep(.31,.66,t));
+      body.rotation.z=-side*.19*Math.sin(Math.PI*T.MathUtils.smoothstep(0,.64,t));
+    }
     head.rotation.x=.12*w*Math.sin(t);
     for(const update of sides)update(s,w,t,stride,phase);
   };

@@ -1,5 +1,5 @@
 import flagArt from './flag.js';
-import {toggleVehicle,walk as walkDriver} from '../physics/parking.js';
+import {beginTransfer,advanceTransfer,walk as walkDriver} from '../physics/parking.js';
 import {stepRatrac} from '../physics/ratrac.js';
 import {stepSled} from '../physics/sled.js';
 import {branchDetector} from '../rendering/winter-spruce.js';
@@ -142,14 +142,14 @@ async function init(){
   button.onclick=e=>{if(!e.detail)spin(360)};
   el('halfSpin').onclick=()=>spin(180);
   function park(){
-    if(mode!=='ski'||!['sled','ratrac'].includes(sport))return;
-    const next=toggleVehicle(land,s);
+    if(mode!=='ski'||s.transfer||!['sled','ratrac'].includes(sport))return;
+    const next=beginTransfer(land,s);
     if(typeof next==='string'){
       clearTimeout(captionTimer);el('voiceLine').textContent=next;
       captionTimer=setTimeout(()=>el('voiceLine').textContent='',2100);
       return;
     }
-    s=next;s.empty=false;
+    s=next;
     release();clock.reset(performance.now());setControls();addPoint();hud();
   }
   el('park').onclick=park;
@@ -186,6 +186,7 @@ async function init(){
   let waiting=false,flying=false;
   function setControls(walking=false,announce=true){
     el('altitude').hidden=sport!=='flight';
+    el('park').disabled=!!s.transfer;
     el('park').hidden=sport!=='sled'&&sport!=='ratrac';
     el('park').textContent=s.parked?'Get on · E':'Get off · E';
     el('blade').hidden=sport!=='ratrac'||!!s.parked;
@@ -427,6 +428,11 @@ async function init(){
         input.jump||=padJump;
         input.descend||=padDescend;
         padJump=false;
+      }
+      if(s.transfer){
+        const next=advanceTransfer(land,s,1/120);
+        if(next!==s){s=next;release();setControls();return false}
+        return true;
       }
       if(s.parked)walkDriver(land,area,s,input,1/120);
       else if(sport==='flight'){

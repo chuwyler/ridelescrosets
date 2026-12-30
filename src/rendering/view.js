@@ -402,7 +402,7 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
       camera.clearViewOffset();camera.aspect=width/height;
     }
     const state=s;
-    s=equipmentPose(land,state);
+    if(!s.transfer)s=equipmentPose(land,state);
     const {x,z,y,air,heading}=s;
     setTime(s.hour,s.date);
     if(parkedModel&&!s.parked){scene.remove(parkedModel);parkedModel=null}
@@ -416,6 +416,8 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
         vehicle.animate(p);
         scene.add(parkedModel);
       }
+      if(s.transfer||vehicle.transferring)vehicle.animate({...p,transfer:s.transfer});
+      vehicle.transferring=!!s.transfer;
     }
     const actor=actors.get(current),jacket=s.jacket??'Ember';
     if(actor.jacket!==jacket){
@@ -484,7 +486,18 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
     }else{
       follow(state,s,dt);
     }
-    if(!preview)clearCamera(s,dt);
+    if(s.transfer){
+      const {side,cat,progress:t}=s.transfer,p=s.parked;
+      const a=Math.sin(p.heading),b=Math.cos(p.heading);
+      const r=cat?6.6:3.7,back=cat?3:2.4;
+      const cx=p.x+side*r*b-a*back,cz=p.z+side*r*a+b*back;
+      const weight=T.MathUtils.smoothstep(t,0,.19)*(1-T.MathUtils.smoothstep(t,.78,1));
+      const aim=new T.Vector3();
+      camera.getWorldDirection(aim).multiplyScalar(r).add(camera.position);
+      camera.position.lerp(new T.Vector3(cx,Math.max(land.height(cx,cz)+1.5,p.y+(cat?4:2)),cz),weight);
+      camera.lookAt(aim.lerp(new T.Vector3(x,y+.88,z),weight));
+    }
+    if(!preview&&!s.transfer)clearCamera(s,dt);
     if(!preview)frameRider(camera,s,pose,land,opt);
 
     branches.update(x,y,z,sky.sun.value,opt.treeShadows,s.sport==='flight'||s.sport==='speed',shrubs,camera.position,opt.shrubDensity);

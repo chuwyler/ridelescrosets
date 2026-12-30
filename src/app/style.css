@@ -448,7 +448,7 @@ body[data-mode=map] #details{overflow-y:auto}
 }
 #calls #blade{width:108px;border-radius:22px;font-size:13px}
 #calls #blade[aria-pressed=true]{background:#ffae08;color:#182744}
-.hutLogo{height:1.18em;width:auto;border-radius:5px;margin-left:.32em}
+.hutLogo{height:2.36em;width:auto;border-radius:5px;margin-left:.32em}
 #calls #park{width:92px;border-radius:22px;font-size:13px}
 #altitude{position:absolute;right:max(var(--inset),env(safe-area-inset-right));top:calc(var(--top) + 132px);background:var(--glass);border:1px solid var(--glass-line);border-radius:18px;padding:6px 11px;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
 @media(max-width:740px),(max-height:540px){#altitude{top:calc(var(--top) + 99px);font-size:12px}}
