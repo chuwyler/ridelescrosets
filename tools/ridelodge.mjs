@@ -23,7 +23,7 @@ const {terrain,rad,full}=await import('../src/world/terrain.js');
 const {features,mountain,pisteLayer}=await import('../src/world/region.js');
 const {starts,pistes}=await import('../src/world/pistes.js');
 const {stepSled}=await import('../src/physics/sled.js');
-const {stepRatrac}=await import('../src/physics/ratrac.js');
+const {stepRatrac,snowWorks}=await import('../src/physics/ratrac.js');
 const {start}=await import('../src/physics/physics.js');
 const {stepRun}=await import('../src/physics/run.js');
 const {startFlight,stepFlight}=await import('../src/physics/flight.js');
@@ -77,4 +77,25 @@ for(const d of mountain.starts.slice(0,5)){
   for(let i=0;i<180;i++)drive(false);
   const rider=start(land,{x,z,heading:0});
   if(cat.blade||n<4||rider.y!==y||land.packed(...cat.pass[1])<.99)throw Error('Groomed terrain lost');
+}
+
+// Sum decimetre samples over equal-area grid cells. A half unit can round up.
+for(const d of mountain.starts.slice(0,5)){
+  const a=d.heading*rad,c=Math.cos(a),s=Math.sin(a);
+  for(const advance of [5,12,20,30]){
+    const trial={x:d.x,z:d.z,heading:a,blade:true,advance};
+    const field={dem:new Int16Array(3000*3000)};
+    snowWorks(field).stamp(trial);
+    const cx=d.x+5*s,cz=d.z-5*c;
+    let previous=0;
+    for(let x=2*Math.floor(cx/2)-7;x<cx+7;x+=2)
+      for(let z=2*Math.floor(cz/2)-7;z<cz+7;z+=2){
+        const u=x-cx,v=z-cz;
+        previous+=Math.round(10*Math.min(2.6,.13*advance)*
+          Math.max(0,1-((u*c+v*s)/4.3)**2-((u*s-v*c)/3.7)**2)**2);
+      }
+    const actual=trial.pile.reduce((sum,[,n])=>sum+n,0);
+    if(actual!==Math.round(previous*1.5))throw Error('Unexpected snow volume');
+    if(advance===20)console.log(d.name,'heap m³',previous*.4,actual*.4);
+  }
 }

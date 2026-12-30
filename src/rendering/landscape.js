@@ -391,7 +391,8 @@ function surface(land,mask,rig,forest,sky,relief,alpine,walls){
       float lane=(255.*pass.g-128.)*.1;
       float alignment=smoothstep(.60,.98,pass.b);
       alignment=max(alignment,fresh);
-      float phase=mix(62.*lane,38.*dot(p.xz,catPass.ba*2.-1.),fresh);
+      lane=mix(lane,dot(p.xz,normalize(catPass.ba*255.-128.+vec2(.001))),fresh);
+      float phase=62.*lane;
       float ridges=edGrooves*sin(phase)*alignment*(1.-smoothstep(4.,11.,dist));
       #ifndef SPRAY_SAMPLE
         ridges*=1.-smoothstep(1.1,3.14,fwidth(phase));
@@ -658,7 +659,6 @@ float daylight=smoothstep(0.,.035,sun.y);
         float grooming=alignment*smoothstep(.20,.49,abs(fract(.22*lane)-.5));
         groomed+=detailFade*(.164*edGrooves*cuts+.037*crystal)-scatter*(.046*grooming+.005);
         col=mix(col,mix(snow,groomed,snowDetail),run);
-        col*=mix(vec3(1.),vec3(.76,.90,1.04),fresh);
         // Uneven snow gathers at the edge of the last pass.
         col+=lip*detailFade*(.103*ripple+.133*fleck+.044*crystal+.028*(rim-.16));
       }

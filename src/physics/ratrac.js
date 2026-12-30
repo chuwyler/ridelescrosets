@@ -25,13 +25,18 @@ export function snowWorks(land){
     if(s.pile)for(const [i,n] of s.pile){land.dem[i]-=n;dirty.add(i)}
     s.load=Math.min(2.6,(s.load||0)+.13*s.advance);
     s.pile=[];
+    // Distribute the extra half-load over the same footprint. Carry half
+    // decimetres across cells so rounding affects the whole pile only once.
+    let remainder=.5;
     patch(x+5*d,z-5*c,6,(i,u,v)=>{
       const cross=(u*c+v*d)/4.3,along=(u*d-v*c)/3.7;
       const n=Math.round(10*s.load*Math.max(0,1-cross*cross-along*along)**2);
       if(!n)return;
       const base=land.dem[i];
       if(!baseSnow.has(i))baseSnow.set(i,base);
-      const added=Math.min(n,baseSnow.get(i)+60-base);
+      const desired=1.5*n+remainder;
+      remainder=desired-Math.floor(desired);
+      const added=Math.min(Math.floor(desired),baseSnow.get(i)+60-base);
       land.dem[i]+=added;s.pile.push([i,added]);dirty.add(i);
     });
   }
