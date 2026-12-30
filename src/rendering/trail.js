@@ -566,13 +566,14 @@ export function trail(scene,height,random,light,deform,contact){
         else eject(h.cuts,h,i,f,b,c,d,e,center,data,source);
         continue;
       }
-      const force=Math.min(1.43,(.33+.75*Math.abs(h.edge)+.42*h.brake+.92*h.landing)*Math.min(1,h.v/8));
+      const sled=h.sport==='sled';
+      const force=Math.min(1.43,(.33+(sled?.43*(h.throttle||0):0)+.75*Math.abs(h.edge)+.42*h.brake+.92*h.landing)*Math.min(1,h.v/8));
       const mist=i<890,side=e>.5?1:-1;
       if(source)source.setXY(i,h.slot??0,side<0?.125:.375);
       const drag=1-Math.exp(-1.75*f);
       // A snowplow sheds powder out past its tails. Split the plume so
       // the skis stay visible through the spray in the chase camera.
-      const spread=(h.halfTrack??.154*(h.visualScale??1))-.154;
+      const spread=sled?0:(h.halfTrack??.154*(h.visualScale??1))-.154;
       // On touchdown the skis push snow outwards. Keep the centre of
       // the wake readable even in shadow without reducing the spray count.
       const fan=h.sport==='board'?.38*Math.min(1,h.brake):.21*h.landing;
@@ -585,7 +586,7 @@ export function trail(scene,height,random,light,deform,contact){
       // As the fine cloud expands, spread the same snow over more area.
       const expansion=1+.48*plume*drag;
       const lateral=side*(.145+spread+fan*b+drag*(b*(1.54+.52*(1-(h.packed??1)))*force*fluff+spread*5))-h.edge*1.36*drag+side*plume*drag*(.28+outside*.44)*b;
-      const x=h.x+lateral*h.cosAngle+(light?.16:-.22)*h.sinYaw;
+      const x=h.x+lateral*h.cosAngle+(sled?1.1:light?.16:-.22)*h.sinYaw;
       const y=h.y+.031+f*(1.37+c*3.14)*force*h.loft*(1-.035*plume+.04*outside+.08*h.landing)-f*f*(mist?3.43:5.28);
       // Larger crystals and the trailing mist settle into a low roll.
       const settling=mist?Math.max(0,Math.min(1,(f-.36)*6)):0;
@@ -594,7 +595,7 @@ export function trail(scene,height,random,light,deform,contact){
       const rise=Math.max(0,y-h.y-.44);
       const rolling=y-settling*.52*Math.max(0,y-h.y-.14)
         -(mist?rise*rise/(rise+.32):0);
-      center.setXYZ(i,x-f*d*3.88*h.sinAngle,rolling,-h.d+.16*h.cosAngle-lateral*h.sinAngle-f*d*3.88*h.cosAngle);
+      center.setXYZ(i,x-f*d*3.88*h.sinAngle,rolling,-h.d+(sled?1.1:.16)*h.cosAngle-lateral*h.sinAngle-f*d*3.88*h.cosAngle);
       const size=mist?(.22+f*1.47)*(.49+d*.55)*expansion:.006+.021*d*d;
       data.setXYZ(i,size*fluff,h.air||h.bare||f>s.t?0:(mist?(.343-spread*1.18)/(expansion*expansion):1)*force*fluff*(mist&&h.crashing?.62:1)*(1-f)**2.15,mist?2.12:.45);
     }

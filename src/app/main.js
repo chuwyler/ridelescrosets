@@ -1,3 +1,4 @@
+import {stepSled} from '../physics/sled.js';
 import {branchDetector} from '../rendering/winter-spruce.js';
 import {raceAction,raceMenu} from '../race/menu.js';
 import {forestFill} from '../rendering/forest-fill.js';
@@ -174,12 +175,12 @@ async function init(){
     el('measure').textContent=walking?'Walked':flight?'Clearance':'Descent';
     waiting=speed&&!s.launched;
     flying=speed&&!!s.air;
-    const [turn,drive,brake,action]=walking?['Turn','Walk','Back','Finish']:
+    const [turn,drive,brake,action]=sport==='sled'?['Steer','Throttle','Brake / Reverse','Handbrake']:walking?['Turn','Walk','Back','Finish']:
       flight?['Bank','Speed','Brake','Descend']:
       flying?['Bank','Dive','Flare','Descend']:
       ['Carve',speed?(waiting?'Boost':'Tuck'):board?'Pump':'Push','Brake','Jump'];
     for(const [key,label] of [['KeyS',brake],['KeyW',drive],['Space',action]])
-      document.querySelector('[data-key='+key+']').textContent=label;
+      document.querySelector('[data-key='+key+']').textContent=sport==='sled'?({KeyW:'Gas',KeyS:'Brake/R',Space:'Slide'})[key]:label;
     const actions=[['← / →',turn],['W',drive],['S',brake],['Space',action],['R','Restart'],['Esc','Pause']];
     if(usingPad){
       const buttons=['Stick','RT','LT','A / ×','Y / △','Menu'];
@@ -260,7 +261,7 @@ async function init(){
     set(paused?'paused':'end');
     el('title').textContent=paused?'Paused':s.end;
     el('resume').hidden=!paused;
-    const distance={ski:'Skied',board:'Ridden',flight:'Flown',speed:'Distance'}[sport];
+    const distance={ski:'Skied',board:'Ridden',flight:'Flown',speed:'Distance',sled:'Ridden'}[sport];
     const stats=[['Time',timeLabel(s.hour)],[distance,Math.round(s.travel)+' m'],
       ['Descent',Math.round(s.descent)+' m'],['Top speed',Math.round(3.6*s.top)+' km/h']];
     if(s.walk?.anchor)stats.push(['Walked',Math.round(s.walk.travel)+' m']);
@@ -410,13 +411,14 @@ async function init(){
         if(!walk&&s.walk)addPoint();
         if(!ready&&s.walk?.anchor){resetTouch();inputs.reset();resetPad()}
       }else if(sport==='speed')stepSpeed(land,area,s,input,1/120);
+      else if(sport==='sled')stepSled(land,area,s,input,1/120);
       else stepRun(land,area,s,input,1/120);
       const impact=s.objectHits!==hits||['Tree','Building','Lift tower','Lift cable','Wing contact'].includes(s.end);
       if(impact)fx.shout('ouch');
       if(brush(s))fx.shout('rustle');
       const grounded=!s.air&&!s.fall&&!s.end&&!s.tumble&&!s.launched;
       const pace=s.walk?Math.abs(s.walk.speed||0):s.v;
-      if(grounded&&pace>1.65)s.sipReady=true;
+      if(sport!=='sled'&&grounded&&pace>1.65)s.sipReady=true;
       const beat=fx.danceBeat();
       const dancing=beat!==null&&!s.fall&&!s.end&&!s.launched;
       s.dance=Math.max(0,Math.min(1,(s.dance||0)+(dancing?1:-1)/30));

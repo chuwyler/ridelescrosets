@@ -22,6 +22,7 @@ const hooks=registerHooks({resolve(name,context,next){
 const {terrain,rad,full}=await import('../src/world/terrain.js');
 const {features,mountain,pisteLayer}=await import('../src/world/region.js');
 const {starts,pistes}=await import('../src/world/pistes.js');
+const {stepSled}=await import('../src/physics/sled.js');
 const {start}=await import('../src/physics/physics.js');
 const {stepRun}=await import('../src/physics/run.js');
 const {startFlight,stepFlight}=await import('../src/physics/flight.js');
@@ -42,3 +43,22 @@ for(let i=0;i<960;i++)stepRun(land,full,s,{turn:0,brake:false,tuck:true,jump:fal
 console.log(d.name,sport,land.obstacle(d.x,d.z),s.end,s.crashes,s.travel.toFixed(1))
 if(land.obstacle(d.x,d.z)||s.end||s.crashes||!(s.travel>10))throw Error(d.name+" failed for "+sport);
 }
+for(const d of mountain.starts.slice(0,5)){
+  const s={...start(land,{...d,heading:d.heading*rad}),sport:'sled'};
+  for(let i=0;i<600;i++)stepSled(land,full,s,{turn:0,tuck:true},1/120);
+  console.log(d.name,'snowmobile',s.travel.toFixed(1),s.v.toFixed(1));
+  if(!(s.travel>10)||s.end||!Number.isFinite(s.v))throw Error(d.name+' snowmobile launch');
+}
+const hill={height:(x,z)=>-.35*z,slope:()=>({gx:0,gz:-.35}),sweep:()=>null,packed:()=>1};
+const motor=start(hill,{x:1000,z:1000,heading:0});
+function ride(seconds,controls){
+  for(let i=0;i<seconds*120;i++)stepSled(hill,full,motor,{turn:0,...controls},1/120);
+}
+ride(3,{tuck:true});
+if(!(motor.y>-342&&motor.v>10))throw Error('Uphill throttle');
+ride(4,{brake:true});
+if(!motor.reverse||motor.v!==5)throw Error('Brake to reverse');
+ride(1,{jump:true});
+if(motor.v>.1)throw Error('Handbrake');
+ride(2,{tuck:true,turn:1});
+if(!(motor.heading>0))throw Error('Steering');

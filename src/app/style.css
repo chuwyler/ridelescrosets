@@ -435,3 +435,5 @@ body[data-mode=map] #details{overflow-y:auto}
 #details .mountainStarts button.go:not(#ripaille):not(#start){background:#253652}
 #details .mountainStarts button.go:not(#ripaille):not(#start):hover{background:#40577d}
 @media(max-height:720px){#details .mountainStarts button.go{padding:6px;min-height:34px;font-size:13px}}
+#sports button[data-sport=sled]{grid-column:1/-1;padding:6px 0}
+#sports button[data-sport=sled] svg{display:inline-block;vertical-align:middle;margin:0 7px 0 0}

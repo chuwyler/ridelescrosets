@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="openski-digest" content="{{DIGEST}}">
 <meta name="openski-mountain" content="{{ID}}">
-<meta name="description" content="Ski, snowboard, paraglide or speed fly in {{AREA}} for free in your browser. Build your own ski area with OpenSki and open terrain data.">
+<meta name="description" content="Ski, snowboard, paraglide, speed fly or ride a snowmobile in {{AREA}} for free in your browser. Build your own ski area with OpenSki and open terrain data.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2058%2044%22%3E%3Ccircle%20cx%3D%2238%22%20cy%3D%2213%22%20r%3D%2212%22%20fill%3D%22%23ff7549%22%2F%3E%3Cpath%20fill%3D%22%23222b44%22%20d%3D%22M0%2040%2022%205l15%2023%205-8%2014%2020H43L22%2022%2011%2040zM17%2040l6-10%2011%2010z%22%2F%3E%3C%2Fsvg%3E">
 <title>OpenSki</title><style>/* LEAFLET */
 /* STYLE */</style></head>
@@ -27,6 +27,7 @@
 <button data-sport="board" aria-pressed="true"><svg viewBox="0 0 32 24"><path d="M5 15 21 3c5-3 10 4 5 7L11 21c-5 3-10-3-6-6ZM10 12l3 4m5-10 3 4"/></svg>Snowboard</button>
 <button data-sport="flight" aria-pressed="false"><svg viewBox="0 0 32 24"><path d="M2 11C3 0 29 0 30 11Q16 4 2 11Zm3 0 10 7h2l10-7m-11 7v4m-4-13 3 9m5-9-3 9"/></svg>Paraglide</button>
 <button data-sport="speed" aria-pressed="false" title="Boost to raise the wing. Jump on skis. Pull back to climb briefly or push forward to dive."><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 9C6 0 24 0 27 8Q15 4 3 9Zm3-1 8 6 10-7m-10 7 3 3-3 4M6 21h17q3 0 4-2M11 18h12q3 0 4-2"/></svg>Speed Flyer</button>
+<button data-sport="sled" aria-pressed="false" title="Throttle uphill or downhill. Hold brake at rest for reverse."><svg viewBox="0 0 32 24"><path d="M4 14h11l3-6h5l6 7H16l-3 4H5a3 3 0 0 1-1-5ZM18 19h10l2-2M23 19l-4-5M19 8l-3-4h-4M5 11h8"/></svg>Snowmobile</button>
 </div>
 
 <div id="timeRow"><label for="hour">Time</label><input id="hour" type="range" min="6" max="24" step="0.5" value="13" aria-label="Time of day" title="Swiss local time"><output for="hour" id="timeLabel" aria-hidden="true">13:00</output></div>
@@ -81,7 +82,7 @@
 <dialog id="credits" aria-labelledby="creditsTitle">
 <form method="dialog"><h2 id="creditsTitle">About OpenSki</h2><button autofocus>Close</button></form>
 <h3>Ride your mountain.</h3>
-<p>Ski, snowboard, paraglide or speed fly. OpenSki turns real maps into an open world. It’s free and open source.</p>
+<p>Ski, snowboard, paraglide, speed fly or ride a snowmobile. OpenSki turns real maps into an open world. It’s free and open source.</p>
 <h3>{{AREA}} <span>{{CREDIT}}</span></h3>
 <p>{{DESCRIPTION}}</p>
 {{OSM_DETAILS}}
