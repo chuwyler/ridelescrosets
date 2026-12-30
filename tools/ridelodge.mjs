@@ -38,6 +38,26 @@ const arrays=['height','horizon','water','trees'].map((key,i)=>{
   return i<2?new Int16Array(bytes.buffer,bytes.byteOffset,bytes.length/2):bytes;
 });
 const land=terrain(...arrays,features,world=>forestFill(world,settings.forestFill));
+const {boardChair,stepChair}=await import('../src/world/chairs.js');
+if(land.chairs.length!==13)throw Error('Missing chairlift');
+for(const line of land.chairs)for(const sport of ['ski','board']){
+  const {x,z,h}=line.path(1);
+  const s={...start(land,{x,z,heading:h}),sport,t:12.7};
+  if(land.obstacle(x,z)||boardChair(land,{...s,sport:'sled'})||!boardChair(land,s)||s.chair.id!==line.id)throw Error('Cannot board '+line.name);
+  let lifted=false;
+  for(let i=0;i<50000&&s.chair;i++){
+    stepChair(land,s,1/120);
+    if(s.air>2){
+      lifted=true;
+      const p=line.carrier(s.t*4.8-s.chair.index*line.spacing);
+      if(Math.hypot(p.x-s.x,p.z-s.z,p.y-s.y-s.air-3.6)>.001)throw Error('Detached rider '+line.name);
+    }
+  }
+  if(!lifted||s.chair||s.air||land.obstacle(s.x,s.z))throw Error('Blocked exit '+line.name);
+  for(let i=0;i<120;i++)stepRun(land,full,s,{turn:0,tuck:true,brake:false,jump:false},1/120);
+  if(s.crashes||s.end||!Number.isFinite(s.y))throw Error('Failed runout '+line.name);
+  console.log(line.name,sport,'unloaded');
+}
 const {tows,pickup,hook,stepTow,unhook}=await import('../src/world/ripaille.js');
 for(const line of tows)for(const sport of ['ski','board']){
   const [x,z]=line.point(-3);

@@ -16,7 +16,7 @@ export const tows=[
 });
 
 export function pickup(s){
-  if(!['ski','board'].includes(s.sport)||s.air||s.fall||s.end||s.tow)return;
+  if(s.chair||!['ski','board'].includes(s.sport)||s.air||s.fall||s.end||s.tow)return;
   let best=14,choice;
   for(const line of tows){
     const [x,z]=line.point(2),distance=Math.hypot(s.x-x,s.z-z);

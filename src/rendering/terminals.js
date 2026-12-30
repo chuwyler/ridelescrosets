@@ -35,7 +35,8 @@ function footings(faces,origin,local){
 // that coincide with a surveyed roof. The machinery is illustrative.
 export function stationSites(land){
   const sites=new Map(),{lines}=liftLayout(land);
-  for(const {points,name} of land.lifts){
+  for(const {points,name,chair} of land.lifts){
+    if(chair)continue;
     for(const upper of [false,true]){
       const [x,z]=points.at(upper?-1:0),[nx,nz]=points.at(upper?-2:1);
       const id=land.roofs.findIndex(({rings})=>contains(rings,x,z,1));

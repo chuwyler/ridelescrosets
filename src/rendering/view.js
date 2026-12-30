@@ -1,3 +1,4 @@
+import {chairScene} from "./chairs.js";
 import {surfaceLifts} from "./ripaille.js";
 import {makeWalker} from '../athletes/walker.js';
 import {makeRatrac} from '../athletes/ratrac.js';
@@ -90,6 +91,7 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
   light.position.copy(sun);
   const fill=new T.HemisphereLight(0xeff4ff,0xb0bcdd,2.1);
   scene.add(light,fill);
+  const updateChairs=chairScene(scene,land);
   const updateTows=surfaceLifts(scene,land);
   // Start linking the shared terrain program while building the scenery.
   // Compile a single tile with the lights used by the main pass.
@@ -157,10 +159,11 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
   }
   function createActor(sport,remote=false){
     const mount=new T.Group();
-    const model={foot:makeWalker,ratrac:makeRatrac,sled:makeSled,ski:makeRider,board:makeBoard,flight:makeWing,speed:makeSpeed}[sport];
+    const seated=sport.startsWith('seat-');
+    const model=seated?makeWalker:{foot:makeWalker,ratrac:makeRatrac,sled:makeSled,ski:makeRider,board:makeBoard,flight:makeWing,speed:makeSpeed}[sport];
     const binding=shadowRig();
-    const animate=model(mount,binding.bind,'sun',land);
-    const standard=!['foot','ratrac','sled'].includes(sport);
+    const animate=model(mount,binding.bind,'sun',land,seated?sport.slice(5):undefined);
+    const standard=!seated&&!['foot','ratrac','sled'].includes(sport);
     if(standard)technicalGear(mount);
     const fit=!standard?null:outerwear(mount,sport==='board',opt);
     const coverage=remote?{value:1}:null;
@@ -404,12 +407,12 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
       camera.clearViewOffset();camera.aspect=width/height;
     }
     const state=s;
-    updateTows(s);
-    if(!s.transfer)s=equipmentPose(land,state);
+    updateTows(s);updateChairs(s);
+    if(!s.chair&&!s.transfer)s=equipmentPose(land,state);
     const {x,z,y,air,heading}=s;
     setTime(s.hour,s.date);
     if(parkedModel&&!s.parked){scene.remove(parkedModel);parkedModel=null}
-    select(s.sport??'ski');
+    select(s.chair?'seat-'+s.sport:(s.sport??'ski'));
     if(s.parked){
       const vehicle=prepare(s.parked.sport),p=s.parked;
       if(parkedModel!==vehicle.mount){
@@ -433,7 +436,7 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
     // sheet or sinking the pole baskets too far into the snow.
     const settle=preview&&!s.summitPreview?0:immersion(s,packed,opt.sink,opt);
     const contactDepth=preview?Math.min(settle,current==='board'?.019:.042):settle;
-    const depth=contactDepth&&holdsSnow(land,x,z)?contactDepth:0;
+    const depth=!s.chair&&contactDepth&&holdsSnow(land,x,z)?contactDepth:0;
     mount.position.set(x,y+pose.air-depth,z);mount.rotation.y=-heading+(s.spinAngle||0);
     const visualScale=current==='ski'||current==='board'?opt.riderSize:1;
     mount.scale.setScalar(visualScale);
@@ -446,7 +449,7 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
       halfTrack=stance.halfTrack*visualScale;
       if(current==='speed')animate({...pose,stance},dt);
       else poleTips=animate(origin,0,stance.pitch,stance.roll,{...pose,stance});
-    }else if(current==='foot')animate(pose);
+    }else if(current==='foot'||s.chair)animate(pose);
     else if(current==='ratrac'){halfTrack=1.36;animate(pose)}
     else if(current==='sled'){halfTrack=.56;animate(pose)}
     else animate(pose,dt,s,packed);
@@ -500,8 +503,15 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
       camera.position.lerp(new T.Vector3(cx,Math.max(land.height(cx,cz)+1.5,p.y+(cat?4:2)),cz),weight);
       camera.lookAt(aim.lerp(new T.Vector3(x,y+.88,z),weight));
     }
-    if(!preview&&!s.transfer)clearCamera(s,dt);
-    if(!preview)frameRider(camera,s,pose,land,opt);
+    if(s.chair){
+      const a=Math.sin(heading),b=Math.cos(heading),alt=y+air;
+      const side=1.1+3.8*T.MathUtils.smoothstep(air,.5,3);
+      const cx=x-4*a+side*b,cz=z+4*b+side*a;
+      camera.position.set(cx,Math.max(land.height(cx,cz)+1.5,alt+2.15),cz);
+      camera.lookAt(x,alt+.87,z);
+    }
+    if(!preview&&!s.transfer&&!s.chair)clearCamera(s,dt);
+    if(!preview&&!s.chair)frameRider(camera,s,pose,land,opt);
 
     branches.update(x,y,z,sky.sun.value,opt.treeShadows,s.sport==='flight'||s.sport==='speed',shrubs,camera.position,opt.shrubDensity);
     const reach=branches.uniforms.firReach.value;

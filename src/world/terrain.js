@@ -1,3 +1,4 @@
+import {chairTerrain} from "./chairs.js";
 import {tows} from "./ripaille.js";
 import {courseGuides} from './guides.js';
 import {mountain} from './region.js';
@@ -54,7 +55,7 @@ export function terrain(deltas,horizon,water,canopy,features,prepare){
     return {gx,gz,bearing:Math.atan2(-gx,gz),degrees:Math.atan(Math.hypot(gx,gz))/rad};
   }
   const lake=(x,z)=>water[clamp(z>>1,0,2999)*3000+clamp(x>>1,0,2999)];
-  const {buildings,lifts,roofs}=features;
+  const {buildings,lifts,roofs,chairs}=chairTerrain(features,height);
   const groom=pisteField();
   const huts=buildings.map(([x,z,w,d,a,y],i)=>({x,z,w,d,a,y,rings:roofs[i].rings,c:Math.cos(a),s:Math.sin(a)}));
   // LV95 2553779, 1113549. Preserve the original wall bases and
@@ -100,7 +101,7 @@ export function terrain(deltas,horizon,water,canopy,features,prepare){
       trees[i]={x,z,h:size,y:height(x,z)};
     }
   }
-  const poles=lifts.flatMap(l=>l.points).concat(tows.flatMap(l=>l.towers.map(([x,z])=>[x,z,5.6])));
+  const poles=lifts.flatMap(l=>l.chair?l.points.slice(1,-1):l.points).concat(tows.flatMap(l=>l.towers.map(([x,z])=>[x,z,5.6])));
   // The original 12 m sample may miss a stand in the other three 6 m
   // cells. Only fill such gaps where several neighbouring canopy samples
   // agree. Keep the original stream and every established stem unchanged.
@@ -135,9 +136,21 @@ export function terrain(deltas,horizon,water,canopy,features,prepare){
   // All water cells are solid in winter. Retain the mask for
   // shading, tree exclusion and firmer contact underfoot.
   const sweep=collider(huts,poles,trees,null,height,hutsAt);
-  const land={wallBases,streets,packed:(x,z)=>lake(x,z)?1:packedAt(groom,x,z),height,far,horizon,slope,lake,trees,scatter,canopy,obstacle,buildings,lifts,roofs,groom,dem,water,sweep};
+  const land={chairs,wallBases,streets,packed:(x,z)=>lake(x,z)?1:packedAt(groom,x,z),height,far,horizon,slope,lake,trees,scatter,canopy,obstacle,buildings,lifts,roofs,groom,dem,water,sweep};
   if(features.woodland50)land.woodland50=features.woodland50;
   prepare?.(land);
+  // Keep the loading lanes and both suspended chair paths clear of crowns.
+  for(const line of chairs){
+    for(let d=0;d<=line.length;d+=3){
+      const p=line.path(d,0),end=Math.min(d,line.length-d)<10;
+      const col=Math.floor(p.x/12),row=Math.floor(p.z/12);
+      for(let j=row-1;j<=row+1;j++)for(let k=col-1;k<=col+1;k++){
+        const i=j*500+k,t=trees[i];
+        if(!t||(!end&&t.y+t.h<p.y-4))continue;
+        if(Math.hypot(t.x-p.x,t.z-p.z)<(end?11:7))trees[i]=undefined;
+      }
+    }
+  }
   // Remove the spruce rooted in the southeast terrace of Cabane de Planachaux.
   const terraceCell=167+500*340;
   const spruce=trees[terraceCell];

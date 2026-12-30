@@ -1,0 +1,81 @@
+import * as T from 'three';
+import {chairPhase} from '../world/chairs.js';
+
+export function chairScene(scene,land){
+  const steel=0x647685,dark=0x192b3c,blue=0x176897,snow=0xeaf4ff,green=0x3ddb95;
+  const frame=new T.Object3D(),part=new T.Object3D();
+  function batch(limit){
+    const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),limit);
+    mesh.count=0;mesh.frustumCulled=false;scene.add(mesh);
+    function box(color,x,y,z,w,h,d,tilt=0){
+      part.position.set(x,y,z);part.rotation.x=tilt;part.scale.set(w,h,d);part.updateMatrix();
+      mesh.setMatrixAt(mesh.count,part.matrix.premultiply(frame.matrix));
+      mesh.setColorAt(mesh.count++,new T.Color(color));
+    }
+    return {mesh,box};
+  }
+  const fixed=batch(land.chairs.length*56),{box}=fixed;
+  const seats=batch(land.chairs.reduce((n,l)=>n+Math.round(l.loop/l.spacing)*12,0));
+  function place({x,y,z,h}){
+    frame.position.set(x,y,z);frame.rotation.y=-h;frame.updateMatrix();
+  }
+  for(const line of land.chairs)for(const top of [false,true]){
+    const n=top?line.nodes.at(-1):line.nodes[0];
+    place(n);
+    const sign=top?-1:1;
+    box(dark,0,.73,0,10.8,1.28,9);
+    box(blue,0,.52,0,10.96,.46,9.1);
+    box(snow,0,1.48,0,11.1,.26,9.35);
+    box(steel,0,-.05,0,5.6,.2,5.6);
+    for(const side of [-1,1]){
+      const x=side*5.04;
+      for(const z of [-3.7,3.7]){
+        box(steel,x,-3,z,.34,6,.34);
+        box(blue,x,-3.5,z,.55,2.7,.55);
+      }
+      box(0x345367,x,-1,0,.2,2,7.6);
+      box(snow,x,-2,0,.28,.14,7.7);
+      box(side===1?green:0xea4933,side*2.7,-.07,sign*4.56,3.8,.15,.16);
+    }
+    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=128;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#132a40';ctx.fillRect(0,0,1024,128);
+    ctx.font='bold 64px sans-serif';ctx.fillStyle='white';ctx.textAlign='center';
+    ctx.fillText(line.name.toUpperCase(),312,86,590);
+    ctx.fillStyle='#51eba4';ctx.fillText(top?'EXIT ↑':'BOARD ↑',790,86);
+    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+    const label=new T.Mesh(new T.BoxGeometry(9.8,1.22,.08),new T.MeshBasicMaterial({map}));
+    label.position.set(0,.76,4.61).applyMatrix4(frame.matrix);label.rotation.y=-n.h;scene.add(label);
+    if(!top){
+      for(const offset of [-1.65,1.65]){
+        for(let j=0;j<8;j++){
+          const p=line.path(3.8-j*1.2,1+offset/2.7);
+          place({...p,y:land.height(p.x,p.z)});
+          box(green,0,0,0,.12,.13,1.24);
+        }
+      }
+    }
+  }
+  return s=>{
+    const mesh=seats.mesh;mesh.count=0;
+    for(const line of land.chairs){
+      const count=Math.round(line.loop/line.spacing);
+      for(let i=0;i<count;i++){
+        const p=line.carrier(chairPhase(s.t||0)+i*line.spacing);
+        if((p.x-s.x)**2+(p.z-s.z)**2>550**2)continue;
+        place(p);
+        const b=seats.box;
+        b(steel,0,-.04,0,.21,.16,.54);
+        b(steel,0,-.54,.18,.085,1.1,.085,-.33);
+        b(steel,0,-1.03,.35,2.96,.09,.09);
+        for(const x of [-1.44,1.44])b(steel,x,-2.07,.35,.082,2.14,.082);
+        b(dark,0,-3.14,.02,2.98,.14,.61);
+        b(blue,0,-2.78,.29,2.92,.61,.13,.11);
+        b(snow,0,-2.51,.36,2.86,.055,.036);
+        for(const x of [-1.08,-.36,.36,1.08])b(dark,x,-2.79,.205,.68,.49,.08,.11);
+      }
+    }
+    mesh.instanceMatrix.needsUpdate=true;
+    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+  };
+}

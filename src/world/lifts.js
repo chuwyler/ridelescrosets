@@ -67,6 +67,17 @@ export function liftLayout(land){
   const stations=[],lines=[];
   for(const lift of land.lifts){
     const row=supports(land,lift.points);
+    if(lift.chair){
+      stations.push(...row.slice(1,-1));
+      const line=lift.chair,steps=Math.ceil(line.loop/2);
+      let prev;
+      for(let i=0;i<=steps;i++){
+        const {x,y,z}=line.carrier(i*line.loop/steps),p=new T.Vector3(x,y,z);
+        if(prev)lines.push(prev,p);
+        prev=p;
+      }
+      continue;
+    }
     stations.push(...row);
     for(let i=0;i<row.length;i++)for(let j=0;j<2;j++){
       const rollers=row[i].anchors[j];

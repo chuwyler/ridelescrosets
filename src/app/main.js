@@ -1,3 +1,4 @@
+import {boardChair,stepChair} from "../world/chairs.js";
 import {pickup,hook,unhook,stepTow} from "../world/ripaille.js";
 import flagArt from './flag.js';
 import {beginTransfer,advanceTransfer,walk as walkDriver} from '../physics/parking.js';
@@ -132,7 +133,7 @@ async function init(){
   let captionTimer,trick=false;
   const held=new Set(),button=el('spin');
   function spin(angle){
-    if(mode==='ski'&&!s.tow&&!s.fall&&!s.air&&(sport==='ski'||sport==='board'))trick=angle;
+    if(mode==='ski'&&!s.chair&&!s.tow&&!s.fall&&!s.air&&(sport==='ski'||sport==='board'))trick=angle;
   }
   button.onpointerdown=e=>{
     if(e.button!==0)return;
@@ -314,6 +315,10 @@ async function init(){
   }
   function hud(){
     if(sport==="ski"||sport==="board"){
+      el("altitude").hidden=!s.chair;
+      if(s.chair)reading("altitude",land.chairs[s.chair.id].name+" · "+(s.t<s.chair.start?"Next chair in "+Math.ceil(s.chair.start-s.t)+" s":Math.round(s.y+s.air)+" m ASL"));
+    }
+    if(sport==="ski"||sport==="board"){
       const line=pickup(s),button=el("park");
       button.hidden=!!race?.active||!(line||s.tow);
       if(!button.hidden){reading("park",s.tow?"Let go · E":line.type+" · E");button.title=button.textContent}
@@ -446,6 +451,8 @@ async function init(){
         if(next!==s){s=next;release();setControls();return false}
         return true;
       }
+      if(!race?.active&&boardChair(land,s)){trick=false;fx.stopGulp();release()}
+      if(s.chair){stepChair(land,s,1/120);return true}
       if(s.tow)stepTow(land,s,1/120);
       else if(s.parked)walkDriver(land,area,s,input,1/120);
       else if(sport==='flight'){
