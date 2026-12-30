@@ -113,7 +113,7 @@ body[data-mode=ski],body[data-mode=ski] :is(#mountain,#hud,#hud *){
   #legend{margin-top:5px}
 }
 
-#sports{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 14px}
+#sports{display:grid;grid-template-columns:.65fr 1.22fr 1fr 1.13fr 1.25fr;gap:4px;margin:0 0 14px}
 #sports button{padding:7px 2px;font-size:13px;min-width:0}
 #sports [aria-pressed=true]{background:#18394c;border-color:#18394c;color:white}
 #sports svg{display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:29px;margin:0 auto 4px}
@@ -184,13 +184,11 @@ body[data-mode=map] #setup{
 .region{display:flex;align-items:center;justify-content:space-between;padding:17px 0;border-top:1px solid #423f5320}
 .region div span{font-size:12px;font-weight:600;color:#626376}
 .region strong{display:block;font-size:22px;letter-spacing:-.8px;margin-top:1px}
-#sports{margin:0 0 16px;gap:6px}
+#sports{margin:0 0 16px}
 #sports button{white-space:nowrap;font-weight:550;padding:12px 1px 10px;border-radius:12px}
 #sports svg{width:29px;display:block;margin:0 auto 6px}
 #sports [aria-pressed=true]{background:#262e49;border-color:#262e49;color:white}
-@container (max-width:316px){
- #sports{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
+
 #jackets,#timeRow{color:#454e67;font-weight:550}
 #jackets{margin:0 0 15px}
 #hour{accent-color:#df592e;margin:0 4px}
@@ -435,5 +433,16 @@ body[data-mode=map] #details{overflow-y:auto}
 #details .mountainStarts button.go:not(#ripaille):not(#start){background:#253652}
 #details .mountainStarts button.go:not(#ripaille):not(#start):hover{background:#40577d}
 @media(max-height:720px){#details .mountainStarts button.go{padding:6px;min-height:34px;font-size:13px}}
-#sports button[data-sport=sled]{grid-column:1/-1;padding:6px 0}
-#sports button[data-sport=sled] svg{display:inline-block;vertical-align:middle;margin:0 7px 0 0}
+#planner #sports button{font-size:clamp(11px,3.3cqi,13px);letter-spacing:-.25px}
+#sports .short{display:none}
+@container (max-width:335px){
+  #sports{grid-template-columns:.75fr 1fr 1.1fr 1fr .9fr;gap:3px}
+  #sports .short{display:inline}
+  #sports .long{display:none}
+  #planner #sports svg{display:block;width:21px;margin:0 auto 3px}
+}
+@container (max-width:224px){
+  #sports{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #sports .short{display:none}
+  #planner #sports svg{margin:auto}
+}

@@ -782,7 +782,7 @@ body[data-mode=ski],body[data-mode=ski] :is(#mountain,#hud,#hud *){
   #legend{margin-top:5px}
 }
 
-#sports{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 14px}
+#sports{display:grid;grid-template-columns:.65fr 1.22fr 1fr 1.13fr 1.25fr;gap:4px;margin:0 0 14px}
 #sports button{padding:7px 2px;font-size:13px;min-width:0}
 #sports [aria-pressed=true]{background:#18394c;border-color:#18394c;color:white}
 #sports svg{display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:29px;margin:0 auto 4px}
@@ -853,13 +853,11 @@ body[data-mode=map] #setup{
 .region{display:flex;align-items:center;justify-content:space-between;padding:17px 0;border-top:1px solid #423f5320}
 .region div span{font-size:12px;font-weight:600;color:#626376}
 .region strong{display:block;font-size:22px;letter-spacing:-.8px;margin-top:1px}
-#sports{margin:0 0 16px;gap:6px}
+#sports{margin:0 0 16px}
 #sports button{white-space:nowrap;font-weight:550;padding:12px 1px 10px;border-radius:12px}
 #sports svg{width:29px;display:block;margin:0 auto 6px}
 #sports [aria-pressed=true]{background:#262e49;border-color:#262e49;color:white}
-@container (max-width:316px){
- #sports{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
+
 #jackets,#timeRow{color:#454e67;font-weight:550}
 #jackets{margin:0 0 15px}
 #hour{accent-color:#df592e;margin:0 4px}
@@ -1104,8 +1102,19 @@ body[data-mode=map] #details{overflow-y:auto}
 #details .mountainStarts button.go:not(#ripaille):not(#start){background:#253652}
 #details .mountainStarts button.go:not(#ripaille):not(#start):hover{background:#40577d}
 @media(max-height:720px){#details .mountainStarts button.go{padding:6px;min-height:34px;font-size:13px}}
-#sports button[data-sport=sled]{grid-column:1/-1;padding:6px 0}
-#sports button[data-sport=sled] svg{display:inline-block;vertical-align:middle;margin:0 7px 0 0}
+#planner #sports button{font-size:clamp(11px,3.3cqi,13px);letter-spacing:-.25px}
+#sports .short{display:none}
+@container (max-width:335px){
+  #sports{grid-template-columns:.75fr 1fr 1.1fr 1fr .9fr;gap:3px}
+  #sports .short{display:inline}
+  #sports .long{display:none}
+  #planner #sports svg{display:block;width:21px;margin:0 auto 3px}
+}
+@container (max-width:224px){
+  #sports{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #sports .short{display:none}
+  #planner #sports svg{margin:auto}
+}
 </style></head>
 <body data-mode="map">
 <canvas id="mountain"></canvas>
@@ -1124,11 +1133,11 @@ body[data-mode=map] #details{overflow-y:auto}
 <div><span>Area</span><strong>Les Crosets, Switzerland</strong></div>
 </div>
 <div id="sports" role="group" aria-label="Choose your activity">
-<button data-sport="ski" aria-pressed="false"><svg viewBox="0 0 32 24"><path d="m5 21 9-17q1-2 3-1M13 21l9-17q1-2 3-1M9 12l3 1m5-1 3 1"/></svg>Ski</button>
-<button data-sport="board" aria-pressed="true"><svg viewBox="0 0 32 24"><path d="M5 15 21 3c5-3 10 4 5 7L11 21c-5 3-10-3-6-6ZM10 12l3 4m5-10 3 4"/></svg>Snowboard</button>
-<button data-sport="flight" aria-pressed="false"><svg viewBox="0 0 32 24"><path d="M2 11C3 0 29 0 30 11Q16 4 2 11Zm3 0 10 7h2l10-7m-11 7v4m-4-13 3 9m5-9-3 9"/></svg>Paraglide</button>
-<button data-sport="speed" aria-pressed="false" title="Boost to raise the wing. Jump on skis. Pull back to climb briefly or push forward to dive."><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 9C6 0 24 0 27 8Q15 4 3 9Zm3-1 8 6 10-7m-10 7 3 3-3 4M6 21h17q3 0 4-2M11 18h12q3 0 4-2"/></svg>Speed Flyer</button>
-<button data-sport="sled" aria-pressed="false" title="Throttle uphill or downhill. Hold brake at rest for reverse."><svg viewBox="0 0 32 24"><path d="M4 14h11l3-6h5l6 7H16l-3 4H5a3 3 0 0 1-1-5ZM18 19h10l2-2M23 19l-4-5M19 8l-3-4h-4M5 11h8"/></svg>Snowmobile</button>
+<button data-sport="ski" aria-label="Ski" aria-pressed="false"><svg viewBox="0 0 32 24"><path d="m5 21 9-17q1-2 3-1M13 21l9-17q1-2 3-1M9 12l3 1m5-1 3 1"/></svg><span class="long">Ski</span><span class="short">Ski</span></button>
+<button data-sport="board" aria-label="Snowboard" aria-pressed="true"><svg viewBox="0 0 32 24"><path d="M5 15 21 3c5-3 10 4 5 7L11 21c-5 3-10-3-6-6ZM10 12l3 4m5-10 3 4"/></svg><span class="long">Snowboard</span><span class="short">Board</span></button>
+<button data-sport="flight" aria-label="Paraglide" aria-pressed="false"><svg viewBox="0 0 32 24"><path d="M2 11C3 0 29 0 30 11Q16 4 2 11Zm3 0 10 7h2l10-7m-11 7v4m-4-13 3 9m5-9-3 9"/></svg><span class="long">Paraglide</span><span class="short">Glide</span></button>
+<button data-sport="speed" aria-label="Speed Flyer" aria-pressed="false" title="Boost to raise the wing. Jump on skis. Pull back to climb briefly or push forward to dive."><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 9C6 0 24 0 27 8Q15 4 3 9Zm3-1 8 6 10-7m-10 7 3 3-3 4M6 21h17q3 0 4-2M11 18h12q3 0 4-2"/></svg><span class="long">Speed Flyer</span><span class="short">Flyer</span></button>
+<button data-sport="sled" aria-label="Snowmobile" aria-pressed="false" title="Throttle uphill or downhill. Hold brake at rest for reverse."><svg viewBox="0 0 32 24"><path d="M4 14h11l3-6h5l6 7H16l-3 4H5a3 3 0 0 1-1-5ZM18 19h10l2-2M23 19l-4-5M19 8l-3-4h-4M5 11h8"/></svg><span class="long">Snowmobile</span><span class="short">Sled</span></button>
 </div>
 
 <div id="timeRow"><label for="hour">Time</label><input id="hour" type="range" min="6" max="24" step="0.5" value="13" aria-label="Time of day" title="Swiss local time"><output for="hour" id="timeLabel" aria-hidden="true">13:00</output></div>
@@ -1272,7 +1281,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 </pre></details>
-<p id="buildId">OpenSki · Build 73d25cfa</p>
+<p id="buildId">OpenSki · Build fed3b612</p>
 </dialog>
 <script>(()=>{var mm=Object.create;var mh=Object.defineProperty;var bm=Object.getOwnPropertyDescriptor;var dm=Object.getOwnPropertyNames;var fm=Object.getPrototypeOf,Dm=Object.prototype.hasOwnProperty;var pm=(e,A)=>()=>(A||e((A={exports:{}}).exports,A),A.exports);var km=(e,A,t,s)=>{if(A&&typeof A=="object"||typeof A=="function")for(let n of dm(A))!Dm.call(e,n)&&n!==t&&mh(e,n,{get:()=>A[n],enumerable:!(s=bm(A,n))||s.enumerable});return e};var Sm=(e,A,t)=>(t=e!=null?mm(fm(e)):{},km(A||!e||!e.__esModule?mh(t,"default",{value:e,enumerable:!0}):t,e));var $e=(()=>{for(var e=new Uint8Array(128),A=0;A<64;A++)e[A<26?A+65:A<52?A+71:A<62?A-4:A*4-205]=A;return t=>{for(var s=t.length,n=new Uint8Array((s-(t[s-1]=="=")-(t[s-2]=="="))*3/4|0),i=0,a=0;i<s;){var g=e[t.charCodeAt(i++)],B=e[t.charCodeAt(i++)],o=e[t.charCodeAt(i++)],E=e[t.charCodeAt(i++)];n[a++]=g<<2|B>>4,n[a++]=B<<4|o>>2,n[a++]=o<<6|E}return n}})();var nM=pm((Ac,sM)=>{/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
