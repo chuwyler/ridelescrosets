@@ -1,8 +1,9 @@
+import diesel from './diesel.js';
 import engine from './engine.js';
 import {holdsSnow,loosePowder} from '../rendering/snow-contact.js';
 
 export function sound(land){
-  let motor,motorGain;
+  let motor,motorGain,vehicle;
   let ctx,volume,wind,edge,filter,edgeFilter,swish,swishFilter,enabled=true;
   const hut=land.buildings[land.roofs.findIndex(r=>r.id===274573448)];
   let music,track,playing,level=0;
@@ -88,9 +89,10 @@ export function sound(land){
     if(!ctx)return;
     proximity(s,active);
     const t=ctx.currentTime, speed=active?s.v/22:0;
-    const powered=active&&s.sport==='sled';
-    if(powered&&!motor){
-      const pcm=new Int16Array(Uint8Array.from(atob(engine),c=>c.charCodeAt(0)).buffer);
+    const cat=s.sport==='ratrac',powered=active&&(cat||s.sport==='sled');
+    if(powered&&vehicle!==s.sport){
+      motor?.stop();vehicle=s.sport;
+      const pcm=new Int16Array(Uint8Array.from(atob(cat?diesel:engine),c=>c.charCodeAt(0)).buffer);
       const loop=ctx.createBuffer(1,pcm.length,24000);
       loop.copyToChannel(Float32Array.from(pcm,x=>x/32768),0);
       motor=ctx.createBufferSource();motor.buffer=loop;motor.loop=true;
@@ -99,7 +101,7 @@ export function sound(land){
     }
     if(motor){
       const load=powered?s.throttle||0:0;
-      motor.playbackRate.setTargetAtTime(.54+.53*Math.min(1,speed)+load*(s.air?.77:.51),t,.13);
+      motor.playbackRate.setTargetAtTime(cat?.71+.36*load+.45*speed:.54+.53*Math.min(1,speed)+load*(s.air?.77:.51),t,.13);
       motorGain.gain.setTargetAtTime(powered?.21+.39*load+.13*Math.min(1,speed):0,t,.06);
     }
     filter.frequency.setTargetAtTime(180+230*speed,t,.08);

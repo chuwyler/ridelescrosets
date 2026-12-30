@@ -1,3 +1,4 @@
+import {makeRatrac} from '../athletes/ratrac.js';
 import {makeSled} from '../athletes/sled.js';
 import {raceView} from '../race/view.js';
 import {snowShadows} from './snow-shadows.js';
@@ -153,11 +154,11 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
   }
   function createActor(sport,remote=false){
     const mount=new T.Group();
-    const model={sled:makeSled,ski:makeRider,board:makeBoard,flight:makeWing,speed:makeSpeed}[sport];
+    const model={ratrac:makeRatrac,sled:makeSled,ski:makeRider,board:makeBoard,flight:makeWing,speed:makeSpeed}[sport];
     const binding=shadowRig();
     const animate=model(mount,binding.bind,'sun',land);
-    if(sport!=='sled')technicalGear(mount);
-    const fit=sport==='sled'?null:outerwear(mount,sport==='board',opt);
+    if(sport!=='ratrac'&&sport!=='sled')technicalGear(mount);
+    const fit=sport==='ratrac'||sport==='sled'?null:outerwear(mount,sport==='board',opt);
     const coverage=remote?{value:1}:null;
     shadeActor(mount,remote?binding:rig,coverage);
     return {mount,animate,fit,binding,coverage,parts:binding.parts,bases:runningBases(mount)};
@@ -427,7 +428,8 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
       halfTrack=stance.halfTrack*visualScale;
       if(current==='speed')animate({...pose,stance},dt);
       else poleTips=animate(origin,0,stance.pitch,stance.roll,{...pose,stance});
-    }else if(current==='sled'){halfTrack=.56;animate(pose)}
+    }else if(current==='ratrac'){halfTrack=1.36;animate(pose)}
+    else if(current==='sled'){halfTrack=.56;animate(pose)}
     else animate(pose,dt,s,packed);
     if(s.switched&&(current==='ski'||current==='board')){
       const root=mount.children[0];

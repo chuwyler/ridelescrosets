@@ -28,6 +28,7 @@
 <button data-sport="flight" aria-label="Paraglide" aria-pressed="false"><svg viewBox="0 0 32 24"><path d="M2 11C3 0 29 0 30 11Q16 4 2 11Zm3 0 10 7h2l10-7m-11 7v4m-4-13 3 9m5-9-3 9"/></svg><span class="long">Paraglide</span><span class="short">Glide</span></button>
 <button data-sport="speed" aria-label="Speed Flyer" aria-pressed="false" title="Boost to raise the wing. Jump on skis. Pull back to climb briefly or push forward to dive."><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 9C6 0 24 0 27 8Q15 4 3 9Zm3-1 8 6 10-7m-10 7 3 3-3 4M6 21h17q3 0 4-2M11 18h12q3 0 4-2"/></svg><span class="long">Speed Flyer</span><span class="short">Flyer</span></button>
 <button data-sport="sled" aria-label="Snowmobile" aria-pressed="false" title="Throttle uphill or downhill. Hold brake at rest for reverse."><svg viewBox="0 0 32 24"><path d="M4 14h11l3-6h5l6 7H16l-3 4H5a3 3 0 0 1-1-5ZM18 19h10l2-2M23 19l-4-5M19 8l-3-4h-4M5 11h8"/></svg><span class="long">Snowmobile</span><span class="short">Sled</span></button>
+<button data-sport="ratrac" aria-label="Ratrac" aria-pressed="false" title="Drive to groom. Space lowers or raises the blade."><svg viewBox="0 0 32 24"><path d="M5 14h15a4 4 0 0 1 0 8H5a4 4 0 0 1 0-8ZM3 14V9h7V4h10l3 10M15 4v6h7M24 17l5-1m1-6q-3 6 0 11M7 18h.1m5 0h.1m5 0h.1"/></svg><span class="long">Ratrac</span><span class="short">Ratrac</span></button>
 </div>
 
 <div id="timeRow"><label for="hour">Time</label><input id="hour" type="range" min="6" max="24" step="0.5" value="13" aria-label="Time of day" title="Swiss local time"><output for="hour" id="timeLabel" aria-hidden="true">13:00</output></div>
@@ -60,7 +61,7 @@
 </section>
 </div>
 <div id="hud">
-<div id="calls"><button id="hack" aria-label="Shout Hack the planet" title="Hack the planet! (H)">H</button><button id="arr" aria-label="Shout Arr Harr" title="Arr Harr! (A)">A</button><button hidden id="spin" aria-label="Hold for repeated 360 jumps (PageUp)" title="Hold for repeated 360 jumps (PageUp)">360°</button><button hidden id="halfSpin" title="Switch stance (PageDown)" aria-label="180 degree jump (PageDown)">180°</button></div>
+<div id="calls"><button hidden id="blade" title="Toggle blade (Space)">Lower blade</button><button id="hack" aria-label="Shout Hack the planet" title="Hack the planet! (H)">H</button><button id="arr" aria-label="Shout Arr Harr" title="Arr Harr! (A)">A</button><button hidden id="spin" aria-label="Hold for repeated 360 jumps (PageUp)" title="Hold for repeated 360 jumps (PageUp)">360°</button><button hidden id="halfSpin" title="Switch stance (PageDown)" aria-label="180 degree jump (PageDown)">180°</button></div>
 <output id="voiceLine" aria-live="polite"></output>
 <div class="bar" id="tools">
 <button id="openRoute" title="Map (M)" aria-label="Map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2.5 5 6-2 7 2.5 6-2v15.25l-6 2-7-2.5-6 2zM8.5 3v15.25m7-12.75v15.25"/></svg></button>

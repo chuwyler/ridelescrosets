@@ -291,21 +291,32 @@ function surface(land,mask,rig,forest,sky,relief,alpine,walls){
   const field=new T.DataTexture(data,3000,3000);
   const streets=staticTexture(land.streets.width,land.streets.height,T.RedFormat,land.streets.raster);
   const cord=staticTexture(pisteGrid.width,pisteGrid.height,T.RGBAFormat,()=>ploughedEdges(land.groom,pisteGrid,segments));
-  const lake=staticTexture(3000,3000,T.RedFormat,()=>{
-    const pixels=new Uint8Array(water.length);
-    for(let i=0;i<water.length;i++)pixels[i]=water[i]?255:0;
-    return pixels;
-  });
+  // Share the lake sampler with the editable run mask and pass direction.
+  const pixels=new Uint8Array(water.length*4);
+  for(let i=0;i<water.length;i++)pixels[4*i]=water[i]?255:0;
+  const lake=new T.DataTexture(pixels,3000,3000);
+  function print(i,a){
+    pixels[i*4+1]=255;
+    pixels[i*4+2]=128+127*Math.cos(a);
+    pixels[i*4+3]=128+127*Math.sin(a);
+  }
+  if(land.works)for(const [i,a] of land.works.snow)print(i,a);
+  land.printSnow=(i,a)=>{
+    print(i,a);
+    lake.addUpdateRange(i*4,4);
+    lake.needsUpdate=true;
+  };
   let labSeed=713;const bytes=new Uint8Array(256*256);
   for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(((labSeed=Math.imul(labSeed,1664525)+1013904223>>>0)/4294967296)*256);
   const grain=new T.DataTexture(snowSurface(bytes),256,256);
   grain.wrapS=grain.wrapT=T.RepeatWrapping;
   const historySnow=staticTexture(512,512,T.RGBAFormat,snowHistory);
   historySnow.wrapS=historySnow.wrapT=T.RepeatWrapping;
-  for(const texture of [historySnow,grain,field,lake,cord,streets]){
+  for(const texture of [historySnow,grain,field,cord,streets]){
     texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;
     texture.generateMipmaps=true;texture.needsUpdate=true;
   }
+  lake.magFilter=lake.minFilter=T.LinearFilter;lake.needsUpdate=true;
   // The optional alpine sky uses a separate, static cloud pattern.
   const projected=alpine?'float cloudShade(sampler2D tex,vec3 p,vec3 d,float t){return 0.;}':cloudShadow;
   return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...sky,...rig.uniforms,...forest,...walls.uniforms,field:{value:field},relief:{value:relief.tex},grain:{value:grain},historySnow:{value:historySnow},
@@ -371,13 +382,16 @@ function surface(land,mask,rig,forest,sky,relief,alpine,walls){
       ${snowGrain}
       float crystal=noise(q*vec2(18.,42.));
       vec4 pass=texture2D(groom,${pisteGrid.uv});
-      float packedLevel=pass.r;
+      vec4 catPass=texture2D(lakeMask,p.xz/6000.);
+      float fresh=smoothstep(.23,.74,catPass.g);
+      float packedLevel=max(pass.r,catPass.g);
       float run=local*smoothstep(${feather[0]},${feather[1]},packedLevel);
       // The map mask still rounds off at each station. The ribs go
       // straight through the centre and feather out at forks.
       float lane=(255.*pass.g-128.)*.1;
       float alignment=smoothstep(.60,.98,pass.b);
-      float phase=62.*lane;
+      alignment=max(alignment,fresh);
+      float phase=mix(62.*lane,38.*dot(p.xz,catPass.ba*2.-1.),fresh);
       float ridges=edGrooves*sin(phase)*alignment*(1.-smoothstep(4.,11.,dist));
       #ifndef SPRAY_SAMPLE
         ridges*=1.-smoothstep(1.1,3.14,fwidth(phase));
@@ -644,6 +658,7 @@ float daylight=smoothstep(0.,.035,sun.y);
         float grooming=alignment*smoothstep(.20,.49,abs(fract(.22*lane)-.5));
         groomed+=detailFade*(.164*edGrooves*cuts+.037*crystal)-scatter*(.046*grooming+.005);
         col=mix(col,mix(snow,groomed,snowDetail),run);
+        col*=mix(vec3(1.),vec3(.76,.90,1.04),fresh);
         // Uneven snow gathers at the edge of the last pass.
         col+=lip*detailFade*(.103*ripple+.133*fleck+.044*crystal+.028*(rim-.16));
       }
@@ -1080,7 +1095,14 @@ export function landscape(scene,land,mask,rig,forest,sky,alpine){
     for(let i=0;i<tiles.length;i++){
       const tile=tiles[i],size=tile.next;
       const fine=size===10?detailEdges(tiles,i):0;
-      if(size===tile.step&&fine===tile.fine)continue;
+      let edited=false;
+      if(size===2&&land.works?.dirty.size){
+        for(const index of land.works.dirty){
+          const u=1+2*(index%3000)-tile.x,v=1+2*Math.floor(index/3000)-tile.z;
+          if(u>=-2&&u<=252&&v>=-2&&v<=252){edited=true;break}
+        }
+      }
+      if(!edited&&size===tile.step&&fine===tile.fine)continue;
       tile.fine=fine;
       if(tile.mesh){tile.mesh.geometry.dispose();scene.remove(tile.mesh);tile.mesh=null}
       tile.cull=null;
@@ -1094,6 +1116,7 @@ export function landscape(scene,land,mask,rig,forest,sky,alpine){
       }
       tile.step=size;
     }
+    land.works?.dirty.clear();
     // The default sphere overestimates the visible part of the thin,
     // mostly horizontal terrain meshes, especially high above the valley.
     camera.updateMatrixWorld();

@@ -23,6 +23,7 @@ const {terrain,rad,full}=await import('../src/world/terrain.js');
 const {features,mountain,pisteLayer}=await import('../src/world/region.js');
 const {starts,pistes}=await import('../src/world/pistes.js');
 const {stepSled}=await import('../src/physics/sled.js');
+const {stepRatrac}=await import('../src/physics/ratrac.js');
 const {start}=await import('../src/physics/physics.js');
 const {stepRun}=await import('../src/physics/run.js');
 const {startFlight,stepFlight}=await import('../src/physics/flight.js');
@@ -62,3 +63,18 @@ ride(1,{jump:true});
 if(motor.v>.1)throw Error('Handbrake');
 ride(2,{tuck:true,turn:1});
 if(!(motor.heading>0))throw Error('Steering');
+
+// A released load must survive a restart and change the next rider's footing.
+for(const d of mountain.starts.slice(0,5)){
+  const cat={...start(land,{...d,heading:d.heading*rad}),sport:'ratrac'};
+  const drive=jump=>stepRatrac(land,full,cat,{turn:0,tuck:true,jump},1/120);
+  for(let i=0;i<600;i++)drive(i===0);
+  console.log(d.name,'Ratrac',cat.travel.toFixed(1),cat.load,cat.pile?.length);
+  if(!(cat.travel>8&&cat.blade&&cat.pile?.length))throw Error('Blade loading');
+  const [index,n]=cat.pile.reduce((a,b)=>a[1]>b[1]?a:b);
+  const x=index%3000*2+1,z=Math.floor(index/3000)*2+1,y=land.height(x,z);
+  drive(true);
+  for(let i=0;i<180;i++)drive(false);
+  const rider=start(land,{x,z,heading:0});
+  if(cat.blade||n<4||rider.y!==y||land.packed(...cat.pass[1])<.99)throw Error('Groomed terrain lost');
+}

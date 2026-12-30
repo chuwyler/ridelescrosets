@@ -79,7 +79,7 @@ export function summitCamera(camera,s,{seconds,width,height,frameHeight=height,l
   const yaw=(s.sport==='flight'?summit.heading+12*rad:s.heading-angle*rad)+orbit*rad;
   const xFraction=left===0 ? .5 : Math.max(.67,(left+width)/(2*width));
   const aspect=frameHeight/(width-left);
-  const distance=speed?Math.max(11,9.5*aspect):flight?Math.max(17,14*aspect):Math.max(10.8,7*aspect);
+  const distance=s.sport==='ratrac'?Math.max(15,9*aspect):speed?Math.max(11,9.5*aspect):flight?Math.max(17,14*aspect):Math.max(10.8,7*aspect);
   const focus=speed?3.05:flight?4.1:1.98;
   const y=s.y+s.air;
   camera.position.set(s.x-distance*Math.sin(yaw),y+focus+distance*.17,s.z+distance*Math.cos(yaw));

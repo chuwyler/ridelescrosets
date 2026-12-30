@@ -113,7 +113,7 @@ body[data-mode=ski],body[data-mode=ski] :is(#mountain,#hud,#hud *){
   #legend{margin-top:5px}
 }
 
-#sports{display:grid;grid-template-columns:.65fr 1.22fr 1fr 1.13fr 1.25fr;gap:4px;margin:0 0 14px}
+#sports{display:grid;grid-template-columns:.65fr 1.22fr 1fr 1.13fr 1.25fr .85fr;gap:4px;margin:0 0 14px}
 #sports button{padding:7px 2px;font-size:13px;min-width:0}
 #sports [aria-pressed=true]{background:#18394c;border-color:#18394c;color:white}
 #sports svg{display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:29px;margin:0 auto 4px}
@@ -435,14 +435,16 @@ body[data-mode=map] #details{overflow-y:auto}
 @media(max-height:720px){#details .mountainStarts button.go{padding:6px;min-height:34px;font-size:13px}}
 #planner #sports button{font-size:clamp(11px,3.3cqi,13px);letter-spacing:-.25px}
 #sports .short{display:none}
-@container (max-width:335px){
-  #sports{grid-template-columns:.75fr 1fr 1.1fr 1fr .9fr;gap:3px}
+@container (max-width:410px){
+  #sports{grid-template-columns:.75fr 1fr 1.1fr 1fr .9fr 1.15fr;gap:3px}
   #sports .short{display:inline}
   #sports .long{display:none}
   #planner #sports svg{display:block;width:21px;margin:0 auto 3px}
 }
-@container (max-width:224px){
-  #sports{grid-template-columns:repeat(5,minmax(0,1fr))}
+@container (max-width:258px){
+  #sports{grid-template-columns:repeat(6,minmax(0,1fr))}
   #sports .short{display:none}
   #planner #sports svg{margin:auto}
 }
+#calls #blade{width:108px;border-radius:22px;font-size:13px}
+#calls #blade[aria-pressed=true]{background:#ffae08;color:#182744}

@@ -91,7 +91,7 @@ export function snowContact(land,surface){
         vec4 tex=texture2D(field,p.xz/6000.);
         vec2 g=(tex.rg*255.-128.)/34.;
         vec3 up=normalize(vec3(-g.x,1.,-g.y));
-        float run=smoothstep(${feather[0]},${feather[1]},texture2D(groom,${pisteGrid.uv}).r);
+        float run=smoothstep(${feather[0]},${feather[1]},max(texture2D(groom,${pisteGrid.uv}).r,texture2D(lakeMask,p.xz/6000.).g));
         ${snowGrain}
         drift*=1.12-.98*run;
         fleck*=1.06-.78*run;
