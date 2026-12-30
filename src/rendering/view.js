@@ -505,10 +505,12 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
     }
     if(s.chair){
       const a=Math.sin(heading),b=Math.cos(heading),alt=y+air;
-      const side=1.1+3.8*T.MathUtils.smoothstep(air,.5,3);
-      const cx=x-4*a+side*b,cz=z+4*b+side*a;
+      const liftView=T.MathUtils.smoothstep(air,.5,3);
+      const orbit=.27+2.27*liftView;
+      const side=5.3*Math.sin(orbit),back=5.3*Math.cos(orbit);
+      const cx=x-back*a+side*b,cz=z+back*b+side*a;
       camera.position.set(cx,Math.max(land.height(cx,cz)+1.5,alt+2.15),cz);
-      camera.lookAt(x,alt+.87,z);
+      camera.lookAt(x,alt+.87+.36*liftView,z);
     }
     if(!preview&&!s.transfer&&!s.chair)clearCamera(s,dt);
     if(!preview&&!s.chair)frameRider(camera,s,pose,land,opt);

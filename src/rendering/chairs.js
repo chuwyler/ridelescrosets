@@ -1,3 +1,4 @@
+import {detailedCarriers} from "./carrier.js";
 import * as T from 'three';
 import {chairPhase} from '../world/chairs.js';
 
@@ -15,6 +16,7 @@ export function chairScene(scene,land){
     return {mesh,box};
   }
   const fixed=batch(land.chairs.length*56),{box}=fixed;
+  const close=detailedCarriers(scene,land.chairs.reduce((n,l)=>n+Math.round(l.loop/l.spacing),0));
   const seats=batch(land.chairs.reduce((n,l)=>n+Math.round(l.loop/l.spacing)*12,0));
   function place({x,y,z,h}){
     frame.position.set(x,y,z);frame.rotation.y=-h;frame.updateMatrix();
@@ -61,20 +63,27 @@ export function chairScene(scene,land){
     for(const line of land.chairs){
       const count=Math.round(line.loop/line.spacing);
       for(let i=0;i<count;i++){
-        const p=line.carrier(chairPhase(s.t||0)+i*line.spacing);
+        const phase=(chairPhase(s.t||0)+i*line.spacing)%line.loop;
+        const p=line.carrier(phase);
         if((p.x-s.x)**2+(p.z-s.z)**2>550**2)continue;
         place(p);
+        if((p.x-s.x)**2+(p.z-s.z)**2<65**2){
+          const clearance=Math.min(phase,line.length-phase);
+          close.place(frame.matrix,1-T.MathUtils.smoothstep(clearance,8,18));
+          continue;
+        }
         const b=seats.box;
         b(steel,0,-.04,0,.21,.16,.54);
         b(steel,0,-.54,.18,.085,1.1,.085,-.33);
         b(steel,0,-1.03,.35,2.96,.09,.09);
         for(const x of [-1.44,1.44])b(steel,x,-2.07,.35,.082,2.14,.082);
         b(dark,0,-3.14,.02,2.98,.14,.61);
-        b(blue,0,-2.78,.29,2.92,.61,.13,.11);
-        b(snow,0,-2.51,.36,2.86,.055,.036);
+        b(0x242b33,0,-2.78,.29,2.92,.61,.13,.11);
+        b(steel,0,-2.51,.36,2.86,.055,.036);
         for(const x of [-1.08,-.36,.36,1.08])b(dark,x,-2.79,.205,.68,.49,.08,.11);
       }
     }
+    close.finish();
     mesh.instanceMatrix.needsUpdate=true;
     if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
   };
