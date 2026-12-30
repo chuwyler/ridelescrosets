@@ -32,21 +32,69 @@ export function windowGuest(hut){
   oval(guest,navy,0,0,0,.21,.145,.18);
   oval(guest,blue,0,.278,0,.232,.35,.16);
   oval(guest,0x0c55a1,0,.534,-.05,.253,.14,.188);
-  const head=group(guest,0,.717,.055);
-  oval(head,skin,0,0,0,.149,.194,.15);
-  oval(head,hair,0,.102,-.047,.163,.133,.136);
-  oval(head,0x683e32,0,-.111,.044,.124,.092,.103);
-  oval(head,skin,0,-.036,.147,.031,.038,.036);
-  oval(head,0x481f25,0,-.105,.145,.076,.049,.016);
-  oval(head,white,0,-.088,.16,.064,.014,.008);
+  const head=group(guest,0,.728,.076);
+  // Horizontal sections from chin to crown, with a projected nose and cheekbones.
+  const sections=[[-.219,.025,.038,.063],[-.205,.068,.076,.045],[-.167,.102,.108,.024],
+    [-.115,.123,.134,.008],[-.048,.141,.15,0],[.018,.146,.152,-.004],
+    [.094,.148,.156,-.009],[.159,.136,.148,-.015],[.207,.101,.111,-.024],[.23,.025,.04,-.03]];
+  const shape=new T.PlaneGeometry(1,1,96,96),pos=shape.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const y=.006+pos.getY(i)*.446,a=pos.getX(i)*Math.PI*2;
+    const j=sections.findIndex(r=>r[0]>=y),lo=sections[j-1],hi=sections[j];
+    const at=k=>T.MathUtils.lerp(lo[k],hi[k],(y-lo[0])/(hi[0]-lo[0]));
+    const x=at(1)*Math.sin(a);
+    const bump=(u,v,w,h)=>Math.exp(-(((Math.abs(x)-u)/w)**2+((y-v)/h)**2));
+    const relief=.032*bump(0,-.014,.021,.07)+.027*bump(0,-.045,.027,.022)
+      +.015*bump(.078,-.04,.045,.036)-.011*bump(.057,.013,.039,.021);
+    pos.setXYZ(i,x,y,at(3)+at(2)*Math.cos(a)+(Math.abs(a)<1.5?relief:0));
+  }
+  shape.computeVertexNormals();
+  // Hand-drawn facial details wrap around the sculpt rather than facing the camera.
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
+  const c=canvas.getContext('2d');c.translate(512,256);c.scale(1.13,-1.13);
+  c.fillStyle='#e5ae99';c.fillRect(-460,-230,920,460);
+  function fill(color,path){c.fillStyle=color;c.fill(new Path2D(path))}
+  function dot(color,x,y,w,h){c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,2*Math.PI);c.fill()}
+  fill('#b68778','M-260 50 Q-130 20 -103 -63 Q-76 -102 0 -80 Q76 -102 103 -63 Q130 20 260 50 L260 -230 H-260Z');
+  let seed=97;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(let i=0;i<5400;i++){
+    const x=rand()*400-200,y=rand()*175-212;
+    if(y< -96+Math.max(0,Math.abs(x)-80)*.65)dot('#432f304f',x,y,.8,1.7);
+  }
   for(const d of [-1,1]){
-    oval(head,skin,d*.146,0,0,.023,.042,.028);
-    oval(head,white,d*.061,.018,.136,.033,.029,.012);
-    oval(head,navy,d*.061,.018,.147,.014,.019,.007);
-    oval(head,hair,d*.061,.067,.127,.044,.01,.012).rotation.z=-d*.16;
-    oval(head,hair,d*.134,.077,-.012,.026,.101,.089);
-    oval(guest,0x389ff0,d*.157,.48,.052,.094,.129,.119);
-    part(guest,0xb8e43a,d*.111,.355,.152,.009,.204,.01);
+    c.save();c.scale(d,1);
+    const blush=c.createRadialGradient(90,-49,1,90,-49,47);
+    blush.addColorStop(0,'#e978706e');blush.addColorStop(1,'#e9787000');dot(blush,90,-49,48,44);
+    fill('#432f2b','M21 47 Q54 95 102 53 Q60 79 24 38Z');
+    dot('#b6796b',58,9,32,20);
+    fill('#fff7f1','M29 7 Q52 41 88 12 Q63 -10 29 7');
+    dot('#405564',57,12,12,14);dot('#151721',57,12,6,10);dot('white',54,18,3,3);
+    fill('#73483e','M29 7 Q53 46 88 12 Q54 39 29 7');
+    dot('#82504a',16,-56,7,3);
+    fill('#b87968','M31 -53 Q66 -62 83 -101 Q61 -63 31 -53');
+    c.restore();
+  }
+  fill('#914f50','M-78 -78 Q0 -113 78 -78 Q0 -265 -78 -78');
+  fill('#411c26','M-73 -82 Q0 -112 73 -82 Q0 -250 -73 -82');
+  fill('#fffaf0','M-68 -83 Q0 -108 68 -83 L51 -107 Q0 -131 -51 -107Z');
+  fill('#d47f80','M-31 -134 Q0 -120 31 -134 Q0 -181 -31 -134');
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+  head.add(new T.Mesh(shape,new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0x858585,roughness:.86})));
+  oval(head,hair,0,.127,-.066,.154,.127,.139);
+  for(let i=-6;i<=6;i++){
+    const t=i/6;
+    oval(head,i%3?hair:0x4c3731,t*.112,.202-.052*t*t,.049-.06*t*t,.041,.042+rand()*.02,.06).rotation.z=-.42;
+  }
+  oval(guest,0x171f29,0,.484,.12,.124,.105,.05);
+  oval(guest,0x566279,.095,.226,.04,.136,.248,.116);
+  part(guest,0xbac5ce,0,.204,.162,.009,.36,.01);
+  for(const d of [-1,1]){
+    oval(head,skin,d*.141,-.02,-.005,.023,.045,.03);
+    oval(head,hair,d*.136,.083,-.035,.023,.089,.084);
+    oval(guest,0x389ff0,d*.176,.486,.045,.102,.142,.129).rotation.z=d*.38;
+    oval(guest,0x1252a3,d*.17,.496,.12,.078,.108,.066).rotation.z=d*.38;
+    part(guest,0xb8e43a,d*.112,.289,.166,.009,.25,.01).rotation.z=-d*.09;
     oval(guest,navy,d*.125,-.03,.143,.092,.098,.225);
   }
   oval(guest,blue,.207,.274,.055,.082,.202,.094);
@@ -81,6 +129,7 @@ export function windowGuest(hut){
     arm.rotation.z=-.16+.31*wave;
     arm.rotation.x=.31;
     head.rotation.y=T.MathUtils.clamp(Math.atan2(side,front),-.68,.68);
-    head.rotation.z=.08+.038*wave;
+    head.rotation.x=-.235;
+    head.rotation.z=-.14+.038*wave;
   };
 }
