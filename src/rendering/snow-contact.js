@@ -1,6 +1,5 @@
 import {powderFactor} from './powder-depth.mjs';
 import {snowBankMask} from './ridge-detail.js';
-import {roadUV} from '../world/roads.js';
 import {feather,pisteGrid} from '../world/pistes.js';
 
 // The terrain and the trail material must use the same exposed stone.
@@ -34,11 +33,10 @@ export const rockCover=`
       rock*=mix(1.,smoothstep(.33,.45,1.-up.y),smoothstep(.10,.55,tex.a));`;
 
 // Coarse contact breaks both track history and the deformation mesh.
-// Packed snow on a piste is still snow, even over a mapped road.
+// Mapped roads retain the same snow as the surrounding terrain.
 export function holdsSnow(land,x,z){
   if(land.lake(x,z))return false;
   if(land.packed(x,z)>=.5)return true;
-  if(land.streets.sample(x,z)>=-.13)return false;
   const {gx,gz}=land.slope(x,z,2);
   const steepness=1-1/Math.sqrt(1+gx*gx+gz*gz);
   if(steepness<.27)return true;
@@ -77,13 +75,13 @@ export function snowContact(land,surface){
     snow:(x,z)=>holdsSnow(land,x,z),
     packed:(x,z)=>land.packed(x,z),
     clip(shader){
-      for(const key of ['edCliffRock','edCliffStart','edCliffSoft','grain','field','groom','streets','lakeMask'])shader.uniforms[key]=surface.uniforms[key];
+      for(const key of ['edCliffRock','edCliffStart','edCliffSoft','grain','field','groom','lakeMask'])shader.uniforms[key]=surface.uniforms[key];
       shader.vertexShader='varying vec3 trailPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\ntrailPoint=position;');
       shader.fragmentShader=`
         varying vec3 trailPoint;
         uniform float edCliffRock,edCliffStart,edCliffSoft;
-        uniform sampler2D grain,field,groom,streets,lakeMask;
+        uniform sampler2D grain,field,groom,lakeMask;
         float noise(vec2 q){return texture2D(grain,q/256.).r-.5;}
       `+shader.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
@@ -96,10 +94,8 @@ export function snowContact(land,surface){
         drift*=1.12-.98*run;
         fleck*=1.06-.78*run;
         ${rockCover}
-        float margin=texture2D(streets,${roadUV}).r*7.96875-4.;
-        float road=smoothstep(-.23,.32,margin+.16*drift+.06*fleck);
         float wet=texture2D(lakeMask,p.xz/6000.).r;
-        float bare=max(wet,max(rock,road)*(1.-run));
+        float bare=max(wet,rock*(1.-run));
         if(bare>=.45)discard;
         diffuseColor.a*=1.-smoothstep(.12,.45,bare);
       `);

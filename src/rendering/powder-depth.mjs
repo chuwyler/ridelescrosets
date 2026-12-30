@@ -18,7 +18,7 @@ export function powderFactor(x,z){
  const broad=field((.8*x+.6*z)/19,(.8*z-.6*x)/13)
  const fine=field((.6*x-.8*z)/8+57,(.8*x+.6*z)/7-71)
  const v=.8*broad+.2*fine
- // Preserve the original depth in thin patches. Only add drift depth.
+ // Double loose snow throughout, preserving the relative drift pattern.
  const t=Math.max(0,Math.min(1,(v+.65)/1.3))
- return 1+.25*t*t*(3-2*t)
+ return 2*(1+.25*t*t*(3-2*t))
 }

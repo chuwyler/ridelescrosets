@@ -9,15 +9,8 @@ export function immersion(s,packed,cm,opt){
  const float=Math.min(1,Math.max(0,s.v/23))
  const loose=w*w*(3-2*w)
  const base=cm*.01*w*w*(3-2*w)*(board?.83:1)*(1-.27*float+.16*pressure)
- const raw=loose?base*powderFactor(s.x,s.z):0
- if(!(board||s.sport==='ski'))return raw
- // On level snow the curved ski tips clear the surface by 106 mm
- // (the board by 113 mm). Let very deep pockets compress smoothly
- // above 100 mm, keeping the tops of the tips exposed at rest.
- const extra=Math.max(0,raw-.1)
- // A hard landing may already exceed tip clearance in the original pose.
- // Limit the added depth only, never lift the rider above that pose.
- const powder=Math.max(base,raw-extra*extra/(.005+extra))
+ const powder=loose?base*powderFactor(s.x,s.z):0
+ if(!(board||s.sport==='ski'))return powder
  // A loaded edge cuts into corduroy. Keep the top sheet of a flat
  // 15 mm ski or 18 mm board exposed even under braking.
  const mm=board?(opt?.boardBite??10.5):(opt?.skiBite??9)

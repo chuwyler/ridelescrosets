@@ -14,10 +14,9 @@ export function roadsOnMap(ctx){
 // One continuous distance field draped directly on the terrain triangles.
 // Avoid z-fighting and ensure that intersections merge without seams.
 // Retain the original sub-texel alignment for road shoulders.
-const {width:W,height:H,left,top,dx,dz,uv}=vectorGrid(roads,1.25,1.125,.5,.25);
-export const roadUV=uv;
+const {width:W,height:H,left,top,dx,dz}=vectorGrid(roads,1.25,1.125,.5,.25);
 export function roadField(trees){
-  // Keep only blocks touched by roads for snow and tree queries.
+  // Keep only blocks touched by roads for vegetation queries.
   // The renderer needs the full raster only while uploading the texture.
   const cols=Math.ceil(W/32),blocks=new Array(cols*Math.ceil(H/32));
   function at(i,j){
@@ -71,20 +70,3 @@ export function roadField(trees){
   }
   return {raster,width:W,height:H,sample};
 }
-
-export const roadGLSL=`
-  vec2 roadST=${roadUV};
-  float margin=texture2D(streets,roadST).r*7.96875-4.;
-  // Two worn strips in compacted snow. Break up the plough line with
-  // low frequency drifts, then fade fine detail with distance.
-  float nearRoad=1.-smoothstep(28.,105.,dist);
-  float verge=margin+.16*drift+.06*fleck;
-  float road=smoothstep(-.23,.32,verge);
-  float berm=(1.-smoothstep(.0,.66,abs(verge+.32)))*nearRoad;
-  float scar=abs(margin-1.36+.034*drift);
-  float tyre=(1.-smoothstep(.05,.28,scar))*nearRoad;
-  float slush=.46+.085*drift+.052*fleck+.12*(1.-smoothstep(.0,.75,verge));
-  vec3 packedRoad=snow*max(.12,slush-.23*tyre)+vec3(.012,.011,.01);
-  vec3 street=mix(col,packedRoad,road)+berm*vec3(.108,.113,.131);
-  col=mix(col,street,local*(1.-run));
-`;

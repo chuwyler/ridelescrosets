@@ -13,7 +13,6 @@ import {ridgeSplits,ridgeTile,ridgeLight} from './ridges.js';
 import {deformation} from './deformation.js';
 import {detailEdges,transitionGrid,stitchBackdrop} from './seams.js';
 import {treeShadeGLSL,crownShade} from './tree-shade.js';
-import {roadGLSL} from '../world/roads.js';
 import {feather,pisteGrid,segments} from '../world/pistes.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from 'three';
@@ -289,7 +288,6 @@ function surface(land,mask,rig,forest,sky,relief,alpine,walls){
     if(remaining<0){treeLine=25*i+12.5;break;}
   }
   const field=new T.DataTexture(data,3000,3000);
-  const streets=staticTexture(land.streets.width,land.streets.height,T.RedFormat,land.streets.raster);
   const cord=staticTexture(pisteGrid.width,pisteGrid.height,T.RGBAFormat,()=>ploughedEdges(land.groom,pisteGrid,segments));
   // Share the lake sampler with the editable run mask and pass direction.
   const pixels=new Uint8Array(water.length*4);
@@ -312,7 +310,7 @@ function surface(land,mask,rig,forest,sky,relief,alpine,walls){
   grain.wrapS=grain.wrapT=T.RepeatWrapping;
   const historySnow=staticTexture(512,512,T.RGBAFormat,snowHistory);
   historySnow.wrapS=historySnow.wrapT=T.RepeatWrapping;
-  for(const texture of [historySnow,grain,field,cord,streets]){
+  for(const texture of [historySnow,grain,field,cord]){
     texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;
     texture.generateMipmaps=true;texture.needsUpdate=true;
   }
@@ -322,7 +320,7 @@ function surface(land,mask,rig,forest,sky,relief,alpine,walls){
   return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...sky,...rig.uniforms,...forest,...walls.uniforms,field:{value:field},relief:{value:relief.tex},grain:{value:grain},historySnow:{value:historySnow},
     summitHeight:{value:sky.cloudOrigin.value.y},
     treeLine:{value:treeLine},
-    snowCenter:{value:new T.Vector2(-100,-100)},streets:{value:streets},groom:{value:cord},lakeMask:{value:lake},seconds:{value:0}},
+    snowCenter:{value:new T.Vector2(-100,-100)},groom:{value:cord},lakeMask:{value:lake},seconds:{value:0}},
     vertexShader:snowDisplacement+projected+indirectSky+`varying vec3 p,n;
     uniform sampler2D grain;
     uniform float seconds;
@@ -348,7 +346,7 @@ function surface(land,mask,rig,forest,sky,relief,alpine,walls){
     }`,
     fragmentShader:'uniform float edGrainNear,edGrainRange,edCliffRock,edCliffStart,edCliffSoft,edRidgeStrength,edGullyShade,edChannelDetail,edChannelSize,edRidgeReach,edPublicSky,edCloud,edCloudShadow,edGrooves,edPowder,edWind,edGlint,edScatter,edContact,edRuts,edOcclusion,edBounce,edHouse,edHaze;\n'+skyColor(alpine)+treeShadeGLSL+shadowGLSL+structureGLSL+buildingGLSL+wallContactGLSL+`
     uniform float edLakeLight,edRiderShade,edPisteWet,edPowderWet,edStoneWet;
-    uniform sampler2D field,grain,lakeMask,groom,streets,relief,historySnow;
+    uniform sampler2D field,grain,lakeMask,groom,relief,historySnow;
     uniform float summitHeight,treeLine;
     #ifdef SPRAY_SAMPLE
       ${projected}
@@ -577,7 +575,7 @@ float daylight=smoothstep(0.,.035,sun.y);
       float ripple=0.,rim=0.;
       if((coverage>0.&&snowDetail>0.)||(run>0.&&run<1.&&detailFade>0.)){
         // Fresh powder catches light in broad, wind-shaped pillows. Keep
-        // the original hard flecks for stone, roads and compacted pistes.
+        // the original hard flecks for stone and compacted pistes.
         vec2 wind=vec2(.87*q.x+.49*q.y,.87*q.y-.49*q.x);
         // Recover roughness and slope from the same filtered wind sample.
         vec4 windPatch=texture2D(grain,(wind+.22*drift)/16.)-.502;
@@ -673,7 +671,6 @@ float daylight=smoothstep(0.,.035,sun.y);
       float transport=.313*forwardSnow*entry/((1.06-forwardSnow)*(entry+escape));
       float snowLayer=(coverage+.48*run)*snowDetail*light;
       col+=vec3(.093,.112,.107)*min(transport,1.35)*edScatter*snowLayer;
-      ${roadGLSL}
       float wet=texture2D(lakeMask,p.xz/6000.).r*local;
       float edge=wet+.16*fleck+.033*crust;
 
@@ -687,7 +684,7 @@ float daylight=smoothstep(0.,.035,sun.y);
       #ifndef SPRAY_SAMPLE
       // Reuse the snow's mip-filtered grain. The brightest facets stay
       // fixed in the snow and catch more light near the reflection angle.
-      float clearSnow=local*(1.-smoothstep(0.,.12,max(max(rock,woods),max(road,wet))));
+      float clearSnow=local*(1.-smoothstep(0.,.12,max(max(rock,woods),wet)));
       float glint=smoothstep(.432,.498,crystal)*light*smoothstep(.03,.38,facingSun);
       glint*=clearSnow*(1.-smoothstep(4.,13.,dist))*(.12+.88*smoothstep(-.45,.96,reflection));
       col+=vec3(.104,.099,.093)*edGlint*glint;
@@ -709,7 +706,7 @@ float daylight=smoothstep(0.,.035,sun.y);
 
       // Crossfade the compact root shade into textured snow up close.
       // Keep the original shade on bare surfaces and at a distance.
-      float wallSnow=1.-smoothstep(.02,.4,max(wet,max(road,rock)*(1.-run)));
+      float wallSnow=1.-smoothstep(.02,.4,max(wet,rock*(1.-run)));
       float treeContact=.29*fir.y*(1.-wallSnow*(1.-smoothstep(30.,45.,dist)));
       col*=1.-nearFir*min(.44,treeContact+.09*fir.x*smoothstep(0.,.035,sun.y));
       // A ridge blocks the sun. It cannot add skylight to a patch of
@@ -723,7 +720,7 @@ float daylight=smoothstep(0.,.035,sun.y);
       // Powder and grooming cover some of the stone. Keep the same snow
       // fraction for shadows and reflections so shaded ledges have no halo.
       float snowFraction=1.-rock*(1.-powderMix)*(1.-run);
-      float drySnow=min(snowFraction,1.-smoothstep(.02,.4,road*(1.-run)));
+      float drySnow=snowFraction;
       float surfaceSnow=min(drySnow,1.-smoothstep(.02,.4,wet));
       float litSnow=mix(surfaceSnow,drySnow,edLakeLight*step(.0001,wet));
       // Overlapping silhouettes interrupt the same beam only once.

@@ -94,7 +94,7 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
   const tile=scene.children.find(o=>o.material===tiles.surface);
   if(tile)renderer.compile(tile,camera,scene);
   // Upload the static terrain textures once their data is ready.
-  for(const key of ['field','groom','lakeMask','streets','historySnow','relief','grain']){
+  for(const key of ['field','groom','lakeMask','historySnow','relief','grain']){
     renderer.initTexture(tiles.surface.uniforms[key].value);
   }
   const trees=objects(scene,land,forest.firProfile,sky,forest.distant,tiles.surface.uniforms,tiles.surface,multisampled);

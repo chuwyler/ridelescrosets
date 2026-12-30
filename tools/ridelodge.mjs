@@ -38,6 +38,17 @@ const arrays=['height','horizon','water','trees'].map((key,i)=>{
   return i<2?new Int16Array(bytes.buffer,bytes.byteOffset,bytes.length/2):bytes;
 });
 const land=terrain(...arrays,features,world=>forestFill(world,settings.forestFill));
+const {holdsSnow,powderDepth}=await import('../src/rendering/snow-contact.js');
+let covered=0;
+for(let x=1950;x<=2070;x++)for(let z=4020;z<=4140;z++){
+  if(land.streets.sample(x,z)<0||land.packed(x,z)>.01||land.slope(x,z).degrees>30||land.lake(x,z))continue;
+  const rider={x,z,v:8,edge:0,brake:0,landing:0,sport:'ski'};
+  const depth=powderDepth(land,rider,0);
+  if(!holdsSnow(land,x,z)||!(depth>=.048&&depth<=.06))throw Error('Missing powder on hut road');
+  covered++;
+}
+if(!covered)throw Error('No hut road samples');
+console.log('Snow-covered road samples near Planachaux',covered);
 for(const d of mountain.starts.slice(0,5))for(const sport of ['ski','board']){
 const s={...start(land,{...d,heading:d.heading*rad}),sport};
 for(let i=0;i<960;i++)stepRun(land,full,s,{turn:0,brake:false,tuck:true,jump:false},1/120)
