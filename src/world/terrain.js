@@ -137,6 +137,7 @@ export function terrain(deltas,horizon,water,canopy,features,prepare){
   // shading, tree exclusion and firmer contact underfoot.
   const sweep=collider(huts,poles,trees,null,height,hutsAt);
   const land={chairs,wallBases,streets,packed:(x,z)=>lake(x,z)?1:packedAt(groom,x,z),height,far,horizon,slope,lake,trees,scatter,canopy,obstacle,buildings,lifts,roofs,groom,dem,water,sweep};
+  land.planachaux=buildings[roofs.findIndex(r=>r.id===274573448)];
   if(features.woodland50)land.woodland50=features.woodland50;
   prepare?.(land);
   // Keep the loading lanes and both suspended chair paths clear of crowns.

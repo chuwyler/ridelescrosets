@@ -132,6 +132,13 @@ export function glide(land,area,s,dt,steering=s.edge,pressure=s.brake,driveHeld=
   const ceiling=ratio*((board?29:31)+6*packed);
   const limit=speed<=ceiling?ceiling:speed-min(3*dt,(speed-ceiling)*(1-exp(-2*dt)));
   s.v=clamp((speed+dt*(drive-gravity*grade/stretch-skid-cut))/(1+dt*drag*speed),0,limit);
+  // Let an unpowered rider settle on the apron, even facing downhill.
+  if(land.planachaux&&!driveHeld&&speed<1.25&&(board||s.sport==='ski')){
+    const dx=s.x-land.planachaux[0],dz=s.z-land.planachaux[1];
+    const distance=hypot(max(0,abs(dx-dz)*Math.SQRT1_2-4.24),max(0,abs(dx+dz)*Math.SQRT1_2-5.26));
+    const grip=clamp((10-distance)/2,0,1)*clamp((1.25-speed)/.75,0,1);
+    if(grip>0)s.v=max(0,s.v-grip*(max(0,s.v-speed)+.55*dt));
+  }
   // The smoothed normal drives forces, but match distance to the real
   // terrain chord even where two triangles straddle a sharp ridge.
   const length=(speed+s.v)*.5*dt;

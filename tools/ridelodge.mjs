@@ -38,6 +38,18 @@ const arrays=['height','horizon','water','trees'].map((key,i)=>{
   return i<2?new Int16Array(bytes.buffer,bytes.byteOffset,bytes.length/2):bytes;
 });
 const land=terrain(...arrays,features,world=>forestFill(world,settings.forestFill));
+for(const sport of ['ski','board']){
+  const [cx,cz]=land.planachaux;
+  for(const [dx,dz] of [[8,-8],[-8,8],[8,8],[-8,-8]]){
+    const x=cx+dx,z=cz+dz;
+    const s={...start(land,{x,z,heading:land.slope(x,z).bearing}),sport,v:.32};
+    const advance=tuck=>stepRun(land,full,s,{turn:0,tuck,brake:false,jump:false},1/120);
+    for(let i=0;i<600;i++)advance(false);
+    if(s.v!==0||Math.hypot(s.x-x,s.z-z)>.2)throw Error('Drift at hut '+sport+' '+dx+' '+dz+' '+s.v);
+    for(let i=0;i<120;i++)advance(true);
+    if(s.travel<.3)throw Error('Cannot push off at hut');
+  }
+}
 const {boardChair,stepChair}=await import('../src/world/chairs.js');
 if(land.chairs.length!==13)throw Error('Missing chairlift');
 for(const line of land.chairs)for(const sport of ['ski','board']){

@@ -1,3 +1,4 @@
+import guestArt from './window-guest.js';
 import flagArt from '../app/flag.js';
 import sabrinaArt from './sabrina-art.js';
 import {landmarks} from './landmarks.js';
@@ -1307,7 +1308,7 @@ function planachaux(scene,x,z){
      part(side*5.34,2.52-h/2,-6.63+i*.22,.025+.045*r,h,.045,0xc3d9ec,Math.PI,0,ice);
    }
  }
- function windowAt(x,y,z,yaw,w,h){
+ function windowAt(x,y,z,yaw,w,h,open=false){
    function box(u,v,t,b,l,d,col){part(x+u*Math.cos(yaw)+t*Math.sin(yaw),y+v,z-u*Math.sin(yaw)+t*Math.cos(yaw),b,l,d,col,0,yaw)}
    box(0,0,0,w+.22,h+.2,.16,dark);box(0,0,.1,w,h,.06,0x284054);
    for(const s of [-1,1]){
@@ -1316,13 +1317,18 @@ function planachaux(scene,x,z){
      box(s*(w*.75+.15),0,.09,w*.49,h+.13,.12,cedar);
      for(const k of [-1,1])box(s*(w*.75+.15),k*h*.37,.16,w*.49,.08,.06,beam);
    }
+   if(open){
+     box(0,0,.131,w,h,.01,0x060606);
+     box(0,-h*.47,.2,w+.12,.095,.36,snow);
+     return;
+   }
    box(0,0,.15,.05,h,.055,cream);
    for(const k of [-1,1])box(0,k*h/6,.15,w,.045,.05,cream);
    box(0,-h*.5-.11,.16,w+.33,.09,.32,snow);
  }
  for(const s of [-1,1]){
    windowAt(s*1.32,3.35,5.28,0,.6,.91);
-   for(const [j,l] of [3.57,1.13,-1.37,-3.57].entries())windowAt(s*4.24,1.19,l,s*Math.PI/2,j===3?.79:.93,1.33);
+   for(const [j,l] of [3.57,1.13,-1.37,-3.57].entries())windowAt(s*4.24,1.19,l,s*Math.PI/2,j===3?.79:.93,1.33,s===1&&j===0);
    windowAt(s*2,1.2,-5.28,Math.PI,1.1,1.32);
  }
  windowAt(2.21,1.2,5.28,0,1.08,1.53);
@@ -1351,6 +1357,13 @@ function planachaux(scene,x,z){
  const g=new T.BufferGeometry();
  for(const [key,data] of Object.entries({position:vertices,normal:normals,color:colors}))g.setAttribute(key,new T.Float32BufferAttribute(data,3));
  const hut=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.89}));
+ // Looking southwest from Le Chaudron, local +Z is viewer left.
+ const portrait=new T.TextureLoader().load(guestArt);
+ portrait.colorSpace=T.SRGBColorSpace;portrait.anisotropy=4;
+ const guest=new T.Mesh(new T.PlaneGeometry(.88,1.1),
+   new T.MeshStandardMaterial({map:portrait,roughness:1,emissiveMap:portrait,emissive:0x535353}));
+ guest.rotation.y=Math.PI/2;
+ guest.position.set(4.38,1.105,3.57);hut.add(guest);
  hut.position.set(x,1736.65,z);hut.rotation.y=Math.PI/4;
  const metal=new T.MeshStandardMaterial({color:0xb4bcc1,metalness:.35,roughness:.48});
  const mast=new T.Mesh(new T.CylinderGeometry(.045,.075,5.8,14),metal);
