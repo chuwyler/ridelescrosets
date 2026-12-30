@@ -181,10 +181,7 @@ export function stepRun(land,area,s,input,dt,integrate=advance){
     s.heading+=s.brushYaw;s.slip+=s.brushYaw;
     if(s.end)s.brushYaw=0;
   }
-  if(s.end&&s.end!=='Area boundary'){
-    s.lastHit=s.end;
-    s.objectHits=(s.objectHits||0)+1;
-  }
+  if(s.end&&s.end!=='Area boundary')s.objectHits=(s.objectHits||0)+1;
   treeGuard(land,s,1);
   if(s.end&&s.end!=='Area boundary')fall(land,area,s);
 }

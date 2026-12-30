@@ -1,3 +1,4 @@
+import {branchDetector} from '../rendering/winter-spruce.js';
 import {raceAction,raceMenu} from '../race/menu.js';
 import {forestFill} from '../rendering/forest-fill.js';
 import {settings} from '../rendering/look.js';
@@ -109,7 +110,7 @@ async function init(){
     }
   }
   land.crownWidth=settings.crownWidth;
-  const mapImage=relief(land),fx=sound(land);
+  const mapImage=relief(land),fx=sound(land),brush=branchDetector(land.trees);
   const inputs=controls(),clock=frameClock({steadyMotion:true}),budget=renderBudget(),ctx=el('mini').getContext('2d');
   const alpine=new URLSearchParams(location.search).get("look")==="alpine";
   let sport,mode,drop,area,draw,s,points=[];
@@ -411,10 +412,8 @@ async function init(){
       }else if(sport==='speed')stepSpeed(land,area,s,input,1/120);
       else stepRun(land,area,s,input,1/120);
       const impact=s.objectHits!==hits||['Tree','Building','Lift tower','Lift cable','Wing contact'].includes(s.end);
-      if(impact){
-        fx.shout('ouch');
-        if(s.end==='Tree'||(s.objectHits!==hits&&s.lastHit==='Tree'))fx.shout('rustle');
-      }
+      if(impact)fx.shout('ouch');
+      if(brush(s))fx.shout('rustle');
       const grounded=!s.air&&!s.fall&&!s.end&&!s.tumble&&!s.launched;
       const pace=s.walk?Math.abs(s.walk.speed||0):s.v;
       if(grounded&&pace>1.65)s.sipReady=true;

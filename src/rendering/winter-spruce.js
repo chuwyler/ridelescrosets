@@ -80,3 +80,61 @@ export function winterCrown(detail){
   g.computeBoundingSphere();
   return g;
 }
+
+// Sample the close mesh once. Keep only opaque foliage, grouped into
+// horizontal slices so a rider only checks branches within their height.
+function foliageSlices(){
+  const {attributes:{position:p,uv},index}=winterCrown(true);
+  const slices=new Map();
+  for(let i=0;i<index.count;i+=3){
+    const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2);
+    const n=1+Math.ceil(160*Math.max(...[[a,b],[b,c],[c,a]].map(([j,k])=>
+      Math.hypot(p.getX(j)-p.getX(k),p.getY(j)-p.getY(k),p.getZ(j)-p.getZ(k)))));
+    for(let j=0;j<=n;j++)for(let k=0;k<=n-j;k++){
+      const at=(attr,d)=>((n-j-k)*attr.array[a*attr.itemSize+d]+j*attr.array[b*attr.itemSize+d]+k*attr.array[c*attr.itemSize+d])/n;
+      if(!atlas[Math.floor(at(uv,1)*height)*width+Math.floor(at(uv,0)*width)])continue;
+      const x=Math.round(at(p,0)*160),y=Math.round(at(p,1)*160),z=Math.round(at(p,2)*160);
+      if(!slices.has(y))slices.set(y,new Map());
+      slices.get(y).set(x*512+z,[x/160,z/160]);
+    }
+  }
+  return Array.from(slices,([y,points])=>[y,new Float32Array(Array.from(points.values()).flat())]);
+}
+
+export function branchDetector(trees){
+  const slices=foliageSlices(),touching=new Set();
+  const wave=v=>2*(v-Math.floor(v))-1;
+  function touches(t,s){
+    const dx=s.x-t.x,dz=s.z-t.z,w=t.h*t.width;
+    if(dx*dx+dz*dz>(w*.35+.6)**2)return false;
+    // Invert the near spruce instance rotation and the fir shader's taper.
+    const c=Math.cos(t.yaw),r=Math.sin(t.yaw);
+    const x=c*dx-r*dz,z=r*dx+c*dz;
+    const taper=.35*wave(.1027*t.x+.0593*t.z);
+    const shift=.054*wave(.1741*t.x+.0851*t.z);
+    const feet=s.y+s.air-t.y+.4;
+    for(const [key,points] of slices){
+      const y=key/160,h=(y+shift*(1-y))*1.06*t.h-feet;
+      if(h<0||h>1.85)continue;
+      const scale=w*(1+taper*(y-.48));
+      const radius=(h<.7?.32:.52)+scale/160;
+      for(let i=0;i<points.length;i+=2)
+        if((x-scale*points[i])**2+(z-scale*points[i+1])**2<=radius*radius)return true;
+    }
+    return false;
+  }
+  return s=>{
+    const col=Math.floor(s.x/12),row=Math.floor(s.z/12);
+    let entered=false;
+    for(const t of touching)if(!touches(t,s))touching.delete(t);
+    for(let j=Math.max(0,row-2);j<=Math.min(499,row+2);j++)
+      for(let i=Math.max(0,col-2);i<=Math.min(499,col+2);i++){
+        const t=trees[j*500+i];
+        if(t&&!touching.has(t)&&touches(t,s)){
+          touching.add(t);
+          entered=true;
+        }
+      }
+    return entered;
+  };
+}
