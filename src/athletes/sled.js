@@ -172,6 +172,10 @@ export function makeSled(mount,shadow,sun,land){
       const hand=v(d*.33,0,0).applyQuaternion(bars.quaternion).add(bars.position);
       const shoulder=v(d*.19,.42,0).applyQuaternion(body.quaternion).add(body.position);
       const elbow=v(d*.37-.065*s.edge,1.04,.01);
+      if(s.dance){
+        hand.lerp(shoulder.clone().add(v(d*.22,.47+.09*Math.cos(s.beat+d*.65),-.13)),s.dance);
+        elbow.lerp(shoulder.clone().add(v(d*.28,.18,.04)),s.dance);
+      }
       align(l.upper,shoulder,elbow);align(l.sleeve,elbow,hand);
       l.glove.position.copy(hand);l.cuff.position.copy(hand).lerp(elbow,.24);
     };
@@ -197,6 +201,7 @@ export function makeSled(mount,shadow,sun,land){
   batch(chassis);
   return s=>{
     const {gx,gz}=land.slope(s.x,s.z,1.45),a=Math.sin(s.heading),b=Math.cos(s.heading);
+    for(const child of root.children)if(child!==chassis&&child.name!=='Rum')child.visible=!s.empty;
     root.rotation.x=Math.atan(s.air?s.vy/Math.max(6,s.flat):gx*a-gz*b);
     root.rotation.z=Math.atan(gx*b+gz*a)-.08*s.edge;
     chassis.position.y=-.045*s.landing;
@@ -204,6 +209,10 @@ export function makeSled(mount,shadow,sun,land){
     brake.material.emissiveIntensity=s.brake?3:.25;
     body.position.set(.085*s.edge,.815-.075*s.compress,.19);
     body.rotation.set(-.29-.12*(s.throttle||0),-.12*s.edge,-.16*s.edge);
+    if(s.dance){
+      body.position.y+=s.dance*.07*Math.abs(Math.sin(s.beat));
+      body.rotation.z+=.24*s.dance*Math.sin(s.beat);
+    }
     head.rotation.x=-body.rotation.x*.77;
     sides.forEach(update=>update(s));
     for(let i=0;i<32;i++){

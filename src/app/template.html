@@ -16,7 +16,7 @@
 <div id="setup">
 <section id="planner" class="card" inert>
 <header>
-<h1><svg viewBox="0 0 58 44" aria-hidden="true"><circle cx="38" cy="13" r="12" fill="#ff7549"/><path fill="currentColor" d="M0 40 22 5l15 23 5-8 14 20H43L22 22 11 40z"/><path fill="currentColor" d="m17 40 6-10 11 10z"/></svg>OpenSki</h1>
+<h1><svg viewBox="0 0 58 44" aria-hidden="true"><circle cx="38" cy="13" r="12" fill="#ff7549"/><path fill="currentColor" d="M0 40 22 5l15 23 5-8 14 20H43L22 22 11 40z"/><path fill="currentColor" d="m17 40 6-10 11 10z"/></svg>OpenSki<img class="hutLogo" alt="Arr Harr Planachaux"></h1>
 <p id="pitch">Ride the mountain. <button id="makeMountain" aria-haspopup="dialog" aria-controls="credits">Build your own</button></p>
 </header>
 <div class="region">
@@ -61,7 +61,7 @@
 </section>
 </div>
 <div id="hud">
-<div id="calls"><button hidden id="blade" title="Toggle blade (Space)">Lower blade</button><button id="hack" aria-label="Shout Hack the planet" title="Hack the planet! (H)">H</button><button id="arr" aria-label="Shout Arr Harr" title="Arr Harr! (A)">A</button><button hidden id="spin" aria-label="Hold for repeated 360 jumps (PageUp)" title="Hold for repeated 360 jumps (PageUp)">360°</button><button hidden id="halfSpin" title="Switch stance (PageDown)" aria-label="180 degree jump (PageDown)">180°</button></div>
+<output id="altitude" hidden></output><div id="calls"><button hidden id="park" title="Get off or back on (E)">Get off</button><button hidden id="blade" title="Toggle blade (Space)">Lower blade</button><button id="hack" aria-label="Shout Hack the planet" title="Hack the planet! (H)">H</button><button id="arr" aria-label="Shout Arr Harr" title="Arr Harr! (A)">A</button><button hidden id="spin" aria-label="Hold for repeated 360 jumps (PageUp)" title="Hold for repeated 360 jumps (PageUp)">360°</button><button hidden id="halfSpin" title="Switch stance (PageDown)" aria-label="180 degree jump (PageDown)">180°</button></div>
 <output id="voiceLine" aria-live="polite"></output>
 <div class="bar" id="tools">
 <button id="openRoute" title="Map (M)" aria-label="Map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2.5 5 6-2 7 2.5 6-2v15.25l-6 2-7-2.5-6 2zM8.5 3v15.25m7-12.75v15.25"/></svg></button>
@@ -77,7 +77,7 @@
 <div id="help"></div>
 <div id="touch"><button data-key="KeyA" aria-label="Left">◀</button><button data-key="KeyD" aria-label="Right">▶</button><b></b><button data-key="KeyS">Brake</button><button data-key="KeyW">Push</button><button data-key="Space">Jump</button></div>
 </div>
-<section id="result" class="card" aria-labelledby="title"><div class="brand"><svg viewBox="0 0 58 44" aria-hidden="true"><circle cx="38" cy="13" r="12" fill="#ff7549"/><path fill="currentColor" d="M0 40 22 5l15 23 5-8 14 20H43L22 22 11 40z"/><path fill="currentColor" d="m17 40 6-10 11 10z"/></svg>OpenSki</div><h2 id="title"></h2><dl id="summary"></dl>
+<section id="result" class="card" aria-labelledby="title"><div class="brand"><svg viewBox="0 0 58 44" aria-hidden="true"><circle cx="38" cy="13" r="12" fill="#ff7549"/><path fill="currentColor" d="M0 40 22 5l15 23 5-8 14 20H43L22 22 11 40z"/><path fill="currentColor" d="m17 40 6-10 11 10z"/></svg>OpenSki<img class="hutLogo" alt="Arr Harr Planachaux"></div><h2 id="title"></h2><dl id="summary"></dl>
 <button id="resume" class="go">Resume</button>
 <div class="resultActions"><button id="retry">Restart</button><button id="backToStart">Back to start</button></div></section>
 <dialog id="credits" aria-labelledby="creditsTitle">

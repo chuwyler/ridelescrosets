@@ -7,15 +7,16 @@ export function sound(land){
   let ctx,volume,wind,edge,filter,edgeFilter,swish,swishFilter,enabled=true;
   const hut=land.buildings[land.roofs.findIndex(r=>r.id===274573448)];
   let music,track,playing,level=0;
+  function hutLevel(s){
+    if(!s||!hut||!Number.isFinite(s.x)||!Number.isFinite(s.z))return 0;
+    const dx=s.x-hut[0],dz=s.z-hut[1];
+    const distance=Math.hypot(Math.max(0,Math.abs(dx-dz)*Math.SQRT1_2-4.24),
+      Math.max(0,Math.abs(dx+dz)*Math.SQRT1_2-5.26),Math.max(0,(s.air||0)-6));
+    return .39*Math.max(0,1-distance/10)**1.25;
+  }
   function proximity(s,active){
     if(!music)return;
-    let next=0;
-    if(active&&hut&&Number.isFinite(s.x)&&Number.isFinite(s.z)){
-      const dx=s.x-hut[0],dz=s.z-hut[1];
-      const distance=Math.hypot(Math.max(0,Math.abs(dx-dz)*Math.SQRT1_2-4.24),
-        Math.max(0,Math.abs(dx+dz)*Math.SQRT1_2-5.26));
-      next=.39*Math.max(0,1-distance/10)**1.25;
-    }
+    const next=active?hutLevel(s):0;
     if(next>0&&track&&!playing){
       playing=ctx.createBufferSource();playing.buffer=track;playing.loop=true;
       playing.connect(music);playing.started=ctx.currentTime;playing.start();
@@ -146,8 +147,9 @@ export function sound(land){
     }
     voice=ctx.createBufferSource();voice.buffer=buffers[key];voice.connect(volume);voice.start();if(key==="gulp"){gulp=voice;voice=null}else if(key==="ouch")voice=null;
   }
-  function danceBeat(){
-    if(!playing||!enabled||ctx.state!=='running'||level<=0)return null;
+  function danceBeat(s){
+    if(!hutLevel(s))return null;
+    if(!playing)return (s.t||0)*2*Math.PI*141/60;
     return (ctx.currentTime-playing.started)*2*Math.PI*141/60;
   }
   return {danceBeat,unlock,chime,update,shout,quiet,stopGulp,toggle(){

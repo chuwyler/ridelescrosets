@@ -481,7 +481,7 @@ export function trail(scene,height,random,light,deform,contact){
     }
     if(cloud.instanceCount>count)data.array.fill(0,count*3);
     const waiting=s.sport==='speed'&&s.launched===false;
-    cloud.instanceCount=s.sport==='flight'||s.sport==='ratrac'||waiting?0:count;
+    cloud.instanceCount=s.sport==='flight'||s.sport==='ratrac'||s.sport==='foot'||waiting?0:count;
     if(!cloud.instanceCount){
       deform?.(path,s,archive);
       for(const {geo} of tracks)geo.setDrawRange(0,0);

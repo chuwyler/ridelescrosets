@@ -1,3 +1,4 @@
+import {makeWalker} from './walker.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -167,10 +168,18 @@ export function makeRatrac(mount,shadow,sun,land){
     }
     for(const [mat,parts] of batches)parent.add(new T.Mesh(mergeGeometries(parts),mat));
   }
+  const driver=new T.Group();
+  root.add(driver);
+  const poseDriver=makeWalker(driver,null,sun,land);
   const cleat=new T.Object3D();
   return s=>{
     const a=Math.sin(s.heading),b=Math.cos(s.heading);
     const {gx,gz}=land.slope(s.x,s.z,2.4);
+    driver.visible=!!s.dance&&!s.empty;
+    if(driver.visible){
+      driver.position.set(0,1.25+.96*s.dance,-1.22);
+      poseDriver({...s,cab:true});
+    }
     root.rotation.set(Math.atan(gx*a-gz*b),0,Math.atan(gx*b+gz*a));
     const ground=offset=>land.height(s.x-offset*a,s.z+offset*b)-s.y+offset*Math.sin(root.rotation.x);
     blade.position.y=ground(-3.28)+.68*(1-(s.lift||0));

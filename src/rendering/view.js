@@ -1,3 +1,4 @@
+import {makeWalker} from '../athletes/walker.js';
 import {makeRatrac} from '../athletes/ratrac.js';
 import {makeSled} from '../athletes/sled.js';
 import {raceView} from '../race/view.js';
@@ -139,7 +140,7 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
   const tracks=scene.children.filter(o=>o.name==='Cut track');
   lightTracks(tracks,values.edTrackLight,sky);
   const actors=new Map();
-  let mount,animate,current;
+  let mount,animate,current,parkedModel;
   // A prepared athlete stays detached until selected. Only the active
   // model and its shadow capsules belong to the scene.
   function select(sport){
@@ -154,11 +155,12 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
   }
   function createActor(sport,remote=false){
     const mount=new T.Group();
-    const model={ratrac:makeRatrac,sled:makeSled,ski:makeRider,board:makeBoard,flight:makeWing,speed:makeSpeed}[sport];
+    const model={foot:makeWalker,ratrac:makeRatrac,sled:makeSled,ski:makeRider,board:makeBoard,flight:makeWing,speed:makeSpeed}[sport];
     const binding=shadowRig();
     const animate=model(mount,binding.bind,'sun',land);
-    if(sport!=='ratrac'&&sport!=='sled')technicalGear(mount);
-    const fit=sport==='ratrac'||sport==='sled'?null:outerwear(mount,sport==='board',opt);
+    const standard=!['foot','ratrac','sled'].includes(sport);
+    if(standard)technicalGear(mount);
+    const fit=!standard?null:outerwear(mount,sport==='board',opt);
     const coverage=remote?{value:1}:null;
     shadeActor(mount,remote?binding:rig,coverage);
     return {mount,animate,fit,binding,coverage,parts:binding.parts,bases:runningBases(mount)};
@@ -403,7 +405,18 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
     s=equipmentPose(land,state);
     const {x,z,y,air,heading}=s;
     setTime(s.hour,s.date);
+    if(parkedModel&&!s.parked){scene.remove(parkedModel);parkedModel=null}
     select(s.sport??'ski');
+    if(s.parked){
+      const vehicle=prepare(s.parked.sport),p=s.parked;
+      if(parkedModel!==vehicle.mount){
+        parkedModel=vehicle.mount;
+        parkedModel.position.set(p.x,p.y,p.z);
+        parkedModel.rotation.y=-p.heading;
+        vehicle.animate(p);
+        scene.add(parkedModel);
+      }
+    }
     const actor=actors.get(current),jacket=s.jacket??'Ember';
     if(actor.jacket!==jacket){
       paintJacket(mount,jacket);
@@ -428,7 +441,8 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
       halfTrack=stance.halfTrack*visualScale;
       if(current==='speed')animate({...pose,stance},dt);
       else poleTips=animate(origin,0,stance.pitch,stance.roll,{...pose,stance});
-    }else if(current==='ratrac'){halfTrack=1.36;animate(pose)}
+    }else if(current==='foot')animate(pose);
+    else if(current==='ratrac'){halfTrack=1.36;animate(pose)}
     else if(current==='sled'){halfTrack=.56;animate(pose)}
     else animate(pose,dt,s,packed);
     if(s.switched&&(current==='ski'||current==='board')){

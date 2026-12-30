@@ -449,7 +449,10 @@ export function makeWing(mount,bind=()=>{},sunGLSL='normalize(vec3(-1.,.16,-.5))
         for(const p of [el,palm,shoulder.position])p.applyQuaternion(body.quaternion);
       }
       else pendulum=0;
-      if(side>0&&s.fist){
+      if(s.dance){
+        palm.lerp(shoulder.position.clone().add(V(side*.21,.46+.09*cos(s.beat+side*.65),-.11)),s.dance);
+        el.lerp(shoulder.position.clone().add(V(side*.27,.17,.04)),s.dance);
+      }else if(side>0&&s.fist){
         palm.lerp(shoulder.position.clone().add(V(.18,.50,-.1)),s.fist);
         el.lerp(shoulder.position.clone().add(V(.18,.21,.03)),s.fist);
       }
@@ -512,6 +515,10 @@ export function makeWing(mount,bind=()=>{},sunGLSL='normalize(vec3(-1.,.16,-.5))
       const twist=.16*(gait.feet[1].z-gait.feet[0].z);
       body.rotation.set(-.014*w.moving,twist-.041*gait.turn,-.71*gait.sway);
       head.rotation.set(-.045+.04*w.moving,-.75*twist-.09*gait.turn,.45*gait.sway);
+    }
+    if(s.dance){
+      body.rotation.z+=.17*s.dance*sin(s.beat);
+      head.rotation.x+=.14*s.dance*cos(s.beat);
     }
     pivot.updateMatrix();cloth.updateMatrix();pilot.updateMatrix();
     n=0;

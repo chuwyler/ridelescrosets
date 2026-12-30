@@ -1,3 +1,5 @@
+import flagArt from './flag.js';
+import {toggleVehicle,walk as walkDriver} from '../physics/parking.js';
 import {stepRatrac} from '../physics/ratrac.js';
 import {stepSled} from '../physics/sled.js';
 import {branchDetector} from '../rendering/winter-spruce.js';
@@ -49,6 +51,7 @@ function retryDownload(){
   });
 }
 async function init(){
+  for(const logo of document.querySelectorAll('.hutLogo'))logo.src=flagArt;
   const about=el('credits');
   if(COUNT_RUNS)setupCounts(el('excludeCounts'));
   function showAbout(build=false){
@@ -138,6 +141,18 @@ async function init(){
   button.oncontextmenu=e=>e.preventDefault();
   button.onclick=e=>{if(!e.detail)spin(360)};
   el('halfSpin').onclick=()=>spin(180);
+  function park(){
+    if(mode!=='ski'||!['sled','ratrac'].includes(sport))return;
+    const next=toggleVehicle(land,s);
+    if(typeof next==='string'){
+      clearTimeout(captionTimer);el('voiceLine').textContent=next;
+      captionTimer=setTimeout(()=>el('voiceLine').textContent='',2100);
+      return;
+    }
+    s=next;s.empty=false;
+    release();clock.reset(performance.now());setControls();addPoint();hud();
+  }
+  el('park').onclick=park;
   el('blade').onclick=()=>{if(mode==='ski'&&sport==='ratrac')s.toggleBlade=true};
   window.addEventListener('keyup',e=>{if(e.code==='PageUp')held.delete('key')});
   function shout(key){
@@ -170,7 +185,10 @@ async function init(){
   }
   let waiting=false,flying=false;
   function setControls(walking=false,announce=true){
-    el('blade').hidden=sport!=='ratrac';
+    el('altitude').hidden=sport!=='flight';
+    el('park').hidden=sport!=='sled'&&sport!=='ratrac';
+    el('park').textContent=s.parked?'Get on · E':'Get off · E';
+    el('blade').hidden=sport!=='ratrac'||!!s.parked;
     el('blade').textContent=s.blade?'Raise blade':'Lower blade';
     el('blade').setAttribute('aria-pressed',String(!!s.blade));
     el('halfSpin').hidden=el('spin').hidden=sport!=='ski'&&sport!=='board';
@@ -180,13 +198,15 @@ async function init(){
     el('measure').textContent=walking?'Walked':flight?'Clearance':'Descent';
     waiting=speed&&!s.launched;
     flying=speed&&!!s.air;
-    const [turn,drive,brake,action]=sport==='ratrac'?['Steer','Drive','Brake / Reverse',s.blade?'Raise blade':'Lower blade']:sport==='sled'?['Steer','Throttle','Brake / Reverse','Handbrake']:walking?['Turn','Walk','Back','Finish']:
+    const [turn,drive,brake,action]=s.parked?['Turn','Walk','Back','']:sport==='ratrac'?['Steer','Drive','Brake / Reverse',s.blade?'Raise blade':'Lower blade']:sport==='sled'?['Steer','Throttle','Brake / Reverse','Handbrake']:walking?['Turn','Walk','Back','Finish']:
       flight?['Bank','Speed','Brake','Descend']:
       flying?['Bank','Dive','Flare','Descend']:
       ['Carve',speed?(waiting?'Boost':'Tuck'):board?'Pump':'Push','Brake','Jump'];
     for(const [key,label] of [['KeyS',brake],['KeyW',drive],['Space',action]])
-      document.querySelector('[data-key='+key+']').textContent=sport==='ratrac'?({KeyW:'Drive',KeyS:'Brake/R',Space:s.blade?'Raise':'Lower'})[key]:sport==='sled'?({KeyW:'Gas',KeyS:'Brake/R',Space:'Slide'})[key]:label;
+      document.querySelector('[data-key='+key+']').textContent=s.parked?label:sport==='ratrac'?({KeyW:'Drive',KeyS:'Brake/R',Space:s.blade?'Raise':'Lower'})[key]:sport==='sled'?({KeyW:'Gas',KeyS:'Brake/R',Space:'Slide'})[key]:label;
+    document.querySelector('[data-key=Space]').hidden=!!s.parked;
     const actions=[['← / →',turn],['W',drive],['S',brake],['Space',action],['R','Restart'],['Esc','Pause']];
+    if(!el('park').hidden&&!usingPad)actions[3]=['E',s.parked?'Get on':'Get off'];
     if(usingPad){
       const buttons=['Stick','RT','LT','A / ×','Y / △','Menu'];
       actions.forEach((a,i)=>a[0]=buttons[i]);
@@ -285,6 +305,7 @@ async function init(){
     if(label.textContent!==value)label.textContent=value;
   }
   function hud(){
+    if(sport==='flight')reading('altitude',Math.round(s.y+s.air)+' m ASL');
     if(s.walk){
       const phase=!s.walk.anchor?'landing':s.walk.onFoot?'walking':'ready';
       if(document.body.dataset.walk!==phase){
@@ -407,7 +428,8 @@ async function init(){
         input.descend||=padDescend;
         padJump=false;
       }
-      if(sport==='flight'){
+      if(s.parked)walkDriver(land,area,s,input,1/120);
+      else if(sport==='flight'){
         const walk=s.walk,ready=walk?.anchor;
         if(!walk)stepFlight(land,area,s,input,1/120);
         // Ground contact starts a runout for either grade of landing.
@@ -427,8 +449,8 @@ async function init(){
       const grounded=!s.air&&!s.fall&&!s.end&&!s.tumble&&!s.launched;
       const pace=s.walk?Math.abs(s.walk.speed||0):s.v;
       if(sport!=='ratrac'&&sport!=='sled'&&grounded&&pace>1.65)s.sipReady=true;
-      const beat=fx.danceBeat();
-      const dancing=beat!==null&&!s.fall&&!s.end&&!s.launched;
+      const beat=fx.danceBeat(s);
+      const dancing=beat!==null&&!s.fall&&!s.end;
       s.dance=Math.max(0,Math.min(1,(s.dance||0)+(dancing?1:-1)/30));
       if(dancing)s.beat=beat;
       if(dancing||impact||!grounded||pace>1.25||input.jump||performance.now()-(s.saluteAt??-Infinity)<1700){
@@ -491,6 +513,7 @@ async function init(){
       }
       return;
     }
+    if(k==='KeyE'&&mode==='ski'&&!e.repeat){park();return}
     if((k==='PageUp'||k==='PageDown')&&mode==='ski'&&(sport==='ski'||sport==='board')){
       e.preventDefault();if(!e.repeat){if(k==='PageUp')held.add('key');spin(k==='PageUp'?360:180)}return;
     }

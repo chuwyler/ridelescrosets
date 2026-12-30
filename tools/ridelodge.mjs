@@ -99,3 +99,16 @@ for(const d of mountain.starts.slice(0,5)){
     if(advance===20)console.log(d.name,'heap m³',previous*.4,actual*.4);
   }
 }
+
+const {toggleVehicle,walk}=await import('../src/physics/parking.js');
+for(const sport of ['sled','ratrac']){
+  for(const d of mountain.starts.slice(0,5)){
+    const vehicle={...start(land,{...d,heading:d.heading*rad}),sport};
+    const driver=toggleVehicle(land,vehicle);
+    if(!driver.parked)throw Error(sport+' exit at '+d.name+': '+driver);
+    if(toggleVehicle(land,driver).sport!==sport)throw Error('Remount failed');
+    for(let i=0;i<30;i++)walk(land,full,driver,{turn:0,tuck:true},1/120);
+    if(!Number.isFinite(driver.y)||driver.parked.x!==d.x)throw Error('Parking');
+    if(typeof toggleVehicle(land,{...vehicle,v:12})!=='string')throw Error('Moving exit');
+  }
+}
