@@ -217,7 +217,7 @@ async function init(){
     const actions=[['← / →',turn],['W',drive],['S',brake],['Space',action],['R','Restart'],['Esc','Pause']];
     if(!el('park').hidden&&!usingPad)actions[3]=['E',s.parked?'Get on':'Get off'];
     if(usingPad){
-      const buttons=['Stick','RT','LT','A / ×','Y / △','Menu'];
+      const buttons=['Stick','RT','LT','A / ×','Y / △','Esc'];
       actions.forEach((a,i)=>a[0]=buttons[i]);
       actions.push(['X / □','Map']);
     }
@@ -381,7 +381,6 @@ async function init(){
     if(!pad){
       if(!previous)return;
       resetPad();
-      if(usingPad&&mode==='ski')stop();
       usePad(false);
       return;
     }
@@ -397,7 +396,6 @@ async function init(){
       if(press.size)controllerMenu(mode,press,plannerUI);
       return;
     }
-    if(press.has(9))return stop();
     if(press.has(2))return openRoute();
     if(press.has(3))return go();
     // A launch or resume press must be released before it can descend.
@@ -432,6 +430,9 @@ async function init(){
     if(mode==='map')return preview.frame(now);
     if(mode!=='ski')return;
     if(race?.active&&!race.tick(s,clock))return;
+    simulate(now,false,pad);
+  }
+  function simulate(now,background,pad=null){
     const dt=clock.advance(now,time=>{
       const hits=s.objectHits;
       const input=inputs.sample(time,sport==='speed'&&!s.launched);
@@ -496,7 +497,11 @@ async function init(){
       }
       s.sip=s.drinkTime||0;
       return !s.end;
-    },s);
+    },s,background?60000:120);
+    if(background){
+      if(s.end)stop();
+      return;
+    }
     const elapsed=(now-(s.saluteAt??-Infinity))/1000;
     const w=Math.max(0,Math.min(1,elapsed/.24,(1.7-elapsed)/.35));
     s.fist=s.fall?0:w*w*(3-2*w);
@@ -509,7 +514,6 @@ async function init(){
     }
   }
   el('retry').onclick=go;
-  el('pause').onclick=stop;
   el('finish').onclick=()=>{
     if(mode==='ski'&&s.walk?.anchor){s.end=s.walk.outcome;stop()}
   };
@@ -561,10 +565,27 @@ async function init(){
     else if(mode==='end'&&k==='Escape')back();
   });
   window.addEventListener('keyup',e=>{if(mode==='ski')inputs.change(e.code,false,e.timeStamp)});
-  const interrupt=()=>{held.clear();if(mode==='ski')race?.active?release():stop()};
-  window.addEventListener('blur',interrupt);
-  window.addEventListener('pagehide',interrupt);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
+  // A hidden tab stops receiving animation frames. Keep the fixed-step
+  // simulation running without drawing, and flush the last gap on return.
+  let timer;
+  function clearControls(){
+    held.clear();trick=false;
+    if(mode==='ski')release();
+  }
+  function backgroundTick(){
+    if(!lost&&mode==='ski'&&!race?.active)simulate(performance.now(),true);
+  }
+  window.addEventListener('blur',clearControls);
+  window.addEventListener('pagehide',clearControls);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){
+      clearControls();
+      timer??=setInterval(backgroundTick,250);
+    }else if(timer!=null){
+      clearInterval(timer);timer=null;
+      backgroundTick();
+    }
+  });
   // During play the next animation frame resizes with the interpolated
   // pose. Drawing the raw state here can rewind the trail on that frame.
   window.addEventListener('resize',()=>{if(!lost&&s&&draw&&mode!=='map'&&mode!=='ski')draw(s)});

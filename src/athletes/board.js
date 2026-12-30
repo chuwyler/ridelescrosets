@@ -182,9 +182,7 @@ function softBoot(side){
   return finish();
 }
 
-export function makeBoard(mount,bind,sunGLSL,land,compact=false){
-  const {root,body,head,limbs,mesh,group,align}=makeAthlete(mount,bind,sunGLSL,false,!compact,compact);
-  root.name='board';
+export function snowboardHardware(root,mesh,group,bind){
   const accents=[];
   const base=mesh(root,deck(accents),0xffffff);base.name='deck';
   bindDeckAccents(base,accents);
@@ -196,6 +194,21 @@ export function makeBoard(mount,bind,sunGLSL,land,compact=false){
   const boots=bootFinish();
   base.userData.runningEdge={first:0,last:50*2,step:2,other:1,count:stations.length*2};
   for(const x of [-.094,0,.094])bind?.(root,[x,.015,-.73],[x,.015,.73],.06);
+  const bindings=new Map();
+  for(const side of [-1,1]){
+    const boot=group(root);boot.name='binding';
+    boot.position.z=side*.282;boot.rotation.y=-Math.PI*.5-side*.265;
+    bind?.(boot,[0,.085,-.096],[0,.085,.094],.088);
+    mesh(boot,softBoot(side),0xffffff).material=boots;
+    bindings.set(side,boot);
+  }
+  return bindings;
+}
+
+export function makeBoard(mount,bind,sunGLSL,land,compact=false){
+  const {root,body,head,limbs,mesh,group,align}=makeAthlete(mount,bind,sunGLSL,false,!compact,compact);
+  root.name='board';
+  const bindings=snowboardHardware(root,mesh,group,bind);
   function solve(a,b,direction,length,joint,first,second,drawIn=0){
     const ab=b.clone().sub(a).normalize();
     direction.addScaledVector(ab,-direction.dot(ab)).normalize();
@@ -218,10 +231,7 @@ export function makeBoard(mount,bind,sunGLSL,land,compact=false){
   const poses=[];
   let dynamic;
   for(const side of [-1,1]){
-    const boot=group(root);boot.name='binding';
-    boot.position.z=side*.282;boot.rotation.y=-Math.PI*.5-side*.265;
-    bind?.(boot,[0,.085,-.096],[0,.085,.094],.088);
-    mesh(boot,softBoot(side),0xffffff).material=boots;
+    const boot=bindings.get(side);
     const {shin,thigh,knee,upper,sleeve:lower,shoulder,elbow,glove:hand,cuff}=limbs(side,'relaxed');
     waist(thigh,side);
     poses.push((lean,brake,fly,tuck,pump,fall,guard,rest,turn,counterReach,jump,ready,fist,sip,dance,beat)=>{

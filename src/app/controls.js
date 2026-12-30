@@ -42,8 +42,7 @@ export function controls(){
   };
 }
 
-// Keep simulation and input on the same timeline. A throttled tab only
-// catches up 120 ms. Discard the gap, keeping the newest input times.
+// Hidden tabs can batch more fixed steps than a normal rendering frame.
 export function frameClock({steadyMotion=false}={}){
   const tick=1000/120,epsilon=1e-7;
   let last=0,remaining=0,previous;
@@ -71,8 +70,8 @@ export function frameClock({steadyMotion=false}={}){
       if(s.air||previous.air)pose.air=Math.max(0,pose.air+previous.y+alpha*(s.y-previous.y)-pose.y);
       return pose;
     },
-    advance(now,step,state){
-      const dt=Math.min(120,Math.max(0,now-last));
+    advance(now,step,state,maxDelta=120){
+      const dt=Math.min(maxDelta,Math.max(0,now-last));
       last=Math.max(now,last);remaining+=dt;
       while(remaining+epsilon>=tick){
         remaining=Math.max(0,remaining-tick);
