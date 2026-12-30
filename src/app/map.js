@@ -2,7 +2,7 @@ import {tows} from "../world/ripaille.js";
 import {mountain} from '../world/region.js';
 import {startHeading} from '../world/start-heading.js';
 import {roadsOnMap} from '../world/roads.js';
-import {colors,pistes} from '../world/pistes.js';
+import {colors,pistes,runRadius} from '../world/pistes.js';
 import {sailContact} from '../physics/flight.js';
 import {startSpeed} from '../physics/speed.js';
 import {cableContact} from '../physics/cables.js';
@@ -108,8 +108,8 @@ export function miniPistes(canvas,{lifts,water}){
   const palette={easy:'#76b6ff',intermediate:'#ff8070',expert:'#10131c'};
   for(const r of pistes){
     path(r.points);
-    ctx.strokeStyle=r.grade==='expert'?'#ffffffca':'#0d182f90';ctx.lineWidth=20;ctx.stroke();
-    ctx.strokeStyle=palette[r.grade];ctx.lineWidth=12;ctx.stroke();
+    ctx.strokeStyle=r.grade==='expert'?'#ffffffca':'#0d182f90';ctx.lineWidth=Math.max(20,2*runRadius(r)+4);ctx.stroke();
+    ctx.strokeStyle=palette[r.grade];ctx.lineWidth=2*runRadius(r)-4;ctx.stroke();
   }
 }
 
@@ -174,6 +174,11 @@ export function planner(land,canvas,launch){
   map.setView(ll([3000,3000]),-4);
   for(const r of pistes){
     const path=r.points.map(ll);
+    if(runRadius(r)>8){
+      const band=L.polyline(path,{color:colors[r.grade],opacity:.25,interactive:false}).addTo(map);
+      const resize=()=>band.setStyle({weight:2*runRadius(r)*map.options.crs.scale(map.getZoom())});
+      map.on('zoomend',resize);resize();
+    }
     L.polyline(path,{color:'white',weight:5,opacity:.88,interactive:false}).addTo(map);
     L.polyline(path,{color:colors[r.grade],weight:3,interactive:false}).addTo(map);
   }
@@ -476,8 +481,8 @@ function makeMountain(world){
     for(const [x,z] of points)pen.lineTo(x,z)
     pen.stroke()
   }
-  for(const p of pistes)stroke(p.points,'#fff',52)
-  for(const p of pistes)stroke(p.points,colors[p.grade],31)
+  for(const p of pistes)stroke(p.points,'#fff',Math.max(52,2*runRadius(p)+12))
+  for(const p of pistes)stroke(p.points,colors[p.grade],Math.max(31,2*runRadius(p)))
   for(const l of world.lifts.concat(tows)){
     pen.setLineDash([32,23]);stroke(l.points,'#192e4a',16);pen.setLineDash([])
     for(const [x,z] of [l.points[0],l.points.at(-1)]){

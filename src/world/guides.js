@@ -1,4 +1,4 @@
-import {pistes,colors,halfWidth} from './pistes.js';
+import {pistes,colors,runRadius} from './pistes.js';
 
 export const guideCell=x=>Math.floor(x/32);
 export const guideKey=(i,j)=>i+256*j;
@@ -19,7 +19,7 @@ export function courseGuides(land){
         // A bend may need a small extra offset. At a merge skip the
         // inside guide instead of extending it across the other piste.
         for(const margin of [.55,1]){
-          const offset=side*(halfWidth+margin);
+          const offset=side*(runRadius(r)+margin);
           const a=x+dx*next-dz*offset,b=z+dz*next+dx*offset;
           if(land.packed(a,b)>.35)continue;
           if(!land.obstacle(a,b))poles.push({id:poles.length,x:a,y:land.height(a,b),z:b,color:colors[r.grade]});

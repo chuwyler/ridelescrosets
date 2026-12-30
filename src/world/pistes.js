@@ -1,3 +1,4 @@
+import {isMur} from './mur-suisse.js';
 import {pisteLayer,mountain} from './region.js';
 import {vectorGrid} from './vector-grid.js';
 import {preparedRuns} from './runs.js';
@@ -17,25 +18,28 @@ export const pisteGrid=vectorGrid(pistes,2,2);
 const {width:W,height:H,left,top}=pisteGrid;
 export function pisteField(){
   const values=new Uint8Array(W*H);
-  segments(([x,z],[u,v])=>{
+  segments(([x,z],[u,v],run)=>{
+    const radius=runRadius(run);
     const dx=u-x,dz=v-z,len=dx*dx+dz*dz;
     if(!len)return;
-    const a=Math.max(0,Math.floor((Math.min(x,u)-left-17)/2));
-    const b=Math.max(0,Math.floor((Math.min(z,v)-top-17)/2));
-    const c=Math.min(W,Math.ceil((Math.max(x,u)-left+17)/2));
-    const d=Math.min(H,Math.ceil((Math.max(z,v)-top+17)/2));
+    const reach=radius+9;
+    const a=Math.max(0,Math.floor((Math.min(x,u)-left-reach)/2));
+    const b=Math.max(0,Math.floor((Math.min(z,v)-top-reach)/2));
+    const c=Math.min(W,Math.ceil((Math.max(x,u)-left+reach)/2));
+    const d=Math.min(H,Math.ceil((Math.max(z,v)-top+reach)/2));
     for(let j=b;j<d;j++)for(let i=a;i<c;i++){
       const X=i*2+left+1-x,Z=j*2+top+1-z;
       const t=Math.min(1,Math.max(0,(X*dx+Z*dz)/len));
       const mx=X-dx*t,mz=Z-dz*t;
-      if(mx*mx+mz*mz>16*16)continue;
-      const dist=Math.hypot(mx,mz);
+      if(mx*mx+mz*mz>(radius+8)**2)continue;
+      const dist=Math.max(0,Math.hypot(mx,mz)-radius+8);
       values[i+j*W]=Math.max(values[i+j*W],Math.round(255*(1-dist/16)));
     }
   });
   return values;
 }
 export const halfWidth=8;
+export const runRadius=run=>isMur(run)?5*halfWidth:halfWidth;
 // Bilinear sample at the same texel centres as the terrain shader. The
 // transition straddles the poles, with full corduroy to about six metres.
 export const feather=[.38,.62];
@@ -51,9 +55,10 @@ export function packedAt(field,x,z){
 // Work on the shared 12 m scatter grid after generation. Retained trees
 // keep the same centres and heights. Include closed end caps at bends.
 export function clearPistes(trees){
-  segments(([x,z],[u,v])=>{
+  segments(([x,z],[u,v],run)=>{
+    const radius=runRadius(run);
     const dx=u-x,dz=v-z,len=dx*dx+dz*dz;
-    const pad=halfWidth+.28*32+.25;
+    const pad=radius+.28*32+.25;
     const a=Math.max(0,Math.floor((Math.min(x,u)-pad)/12));
     const b=Math.max(0,Math.floor((Math.min(z,v)-pad)/12));
     const c=Math.min(499,Math.floor((Math.max(x,u)+pad)/12));
@@ -64,7 +69,7 @@ export function clearPistes(trees){
       const X=tree.x-x,Z=tree.z-z;
       const t=len?Math.min(1,Math.max(0,(X*dx+Z*dz)/len)):0;
       // Include maximum near branch and far billboard radii plus a buffer.
-      if(Math.hypot(X-dx*t,Z-dz*t)<=halfWidth+.28*tree.h+.25)trees[j*500+i]=undefined;
+      if(Math.hypot(X-dx*t,Z-dz*t)<=radius+.28*tree.h+.25)trees[j*500+i]=undefined;
     }
   },pisteLayer.runs); // keep the stations clear of trees too
 }

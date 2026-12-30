@@ -1,15 +1,15 @@
 import {clamp,full,inside,rad} from './terrain.js';
-import {halfWidth,segments} from './pistes.js';
+import {runRadius,segments} from './pistes.js';
 
 // Aim along the nearest run. Mapped segments can run in either direction.
 function pisteAxis(x,z){
-  let best=halfWidth**2,axis;
-  segments(([a,b],[u,v])=>{
+  let best=Infinity,axis;
+  segments(([a,b],[u,v],run)=>{
     const dx=u-a,dz=v-b,length2=dx*dx+dz*dz;
     if(!length2)return;
     const t=clamp(((x-a)*dx+(z-b)*dz)/length2,0,1);
     const distance=(a+t*dx-x)**2+(b+t*dz-z)**2;
-    if(distance<best){best=distance;axis=Math.atan2(dx,-dz)}
+    if(distance<best&&distance<runRadius(run)**2){best=distance;axis=Math.atan2(dx,-dz)}
   });
   return axis;
 }

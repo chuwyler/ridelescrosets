@@ -38,6 +38,30 @@ const arrays=['height','horizon','water','trees'].map((key,i)=>{
   return i<2?new Int16Array(bytes.buffer,bytes.byteOffset,bytes.length/2):bytes;
 });
 const land=terrain(...arrays,features,world=>forestFill(world,settings.forestFill));
+{
+  const {shapeMur}=await import('../src/world/mur-suisse.js');
+  const bumps=new Int16Array(land.dem.length);
+  const length=shapeMur(bumps,pistes);
+  if(Math.abs(length-852)>1)throw Error('Incomplete Mur Suisse route');
+  for(const side of [-1,1]){
+    if(land.packed(201,4230+side*37)<.95||land.packed(201,4230+side*45)>.05)throw Error('Incorrect piste width');
+  }
+  const runs=pistes.filter(r=>r.name.includes('Mur Suisse'));
+  let along=0,peaks=0,troughs=0;
+  for(const run of runs)for(let i=1;i<run.points.length;i++){
+    const [x,z]=run.points[i-1],[u,v]=run.points[i],len=Math.hypot(u-x,v-z);
+    for(let j=0;j<len;j+=2){
+      const a=Math.floor((x+(u-x)*j/len)/2),b=Math.floor((z+(v-z)*j/len)/2);
+      const rise=bumps[b*3000+a];
+      if(along+j>.8*length+2&&rise)throw Error('Mogul in lower runout');
+      if(rise>=6)peaks++;
+      if(rise<0)troughs++;
+    }
+    along+=len;
+  }
+  if(peaks<20||troughs<40)throw Error('Missing moguls');
+  console.log('Mur Suisse',length,peaks,troughs);
+}
 for(const sport of ['ski','board']){
   const [cx,cz]=land.planachaux;
   for(const [dx,dz] of [[8,-8],[-8,8],[8,8],[-8,-8]]){

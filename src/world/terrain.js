@@ -1,10 +1,11 @@
+import {shapeMur} from "./mur-suisse.js";
 import {chairTerrain} from "./chairs.js";
 import {tows} from "./ripaille.js";
 import {courseGuides} from './guides.js';
 import {mountain} from './region.js';
 import {roadField} from './roads.js';
 import {contains} from './footprint.js';
-import {pisteField,clearPistes,packedAt} from './pistes.js';
+import {pistes,pisteField,clearPistes,packedAt} from './pistes.js';
 import {collider,hutIndex} from '../physics/collision.js';
 
 // LV95 metres, x east and z south from the northwest corner of the pack.
@@ -27,6 +28,7 @@ export function decodeHeights(deltas,heightOffset=0){
 }
 export function terrain(deltas,horizon,water,canopy,features,prepare){
   const dem=decodeHeights(deltas,mountain.heightOffset);
+  shapeMur(dem,pistes);
   // Shape the snow in the same 2 m mesh used by rendering and collision.
   for(let x=1983;x<=1999;x+=2)for(let z=4019;z<=4119;z+=2){
     const i=((z-1)/2)*3000+(x-1)/2;
