@@ -1,3 +1,4 @@
+import {tows} from "../world/ripaille.js";
 import {mountain} from '../world/region.js';
 import {startHeading} from '../world/start-heading.js';
 import {roadsOnMap} from '../world/roads.js';
@@ -102,7 +103,7 @@ export function miniPistes(canvas,{lifts,water}){
     for(const [x,z] of points)ctx.lineTo(x,z);
   };
   ctx.setLineDash([18,20]);ctx.lineWidth=6;ctx.strokeStyle='#ffffffad';
-  for(const lift of lifts){path(lift.points);ctx.stroke()}
+  for(const lift of lifts.concat(tows)){path(lift.points);ctx.stroke()}
   ctx.setLineDash([]);
   const palette={easy:'#76b6ff',intermediate:'#ff8070',expert:'#10131c'};
   for(const r of pistes){
@@ -176,11 +177,12 @@ export function planner(land,canvas,launch){
     L.polyline(path,{color:'white',weight:5,opacity:.88,interactive:false}).addTo(map);
     L.polyline(path,{color:colors[r.grade],weight:3,interactive:false}).addTo(map);
   }
-  for(const lift of land.lifts){
+  for(const lift of land.lifts.concat(tows)){
     L.polyline(lift.points.map(ll),{color:'#fff',weight:4,opacity:.9,interactive:false}).addTo(map);
     L.polyline(lift.points.map(ll),{color:'#182640',weight:2,dashArray:'6 4',interactive:false}).addTo(map);
     for(const p of [lift.points[0],lift.points.at(-1)])L.circleMarker(ll(p),{radius:4,weight:2,color:'white',fillColor:'#163445',fillOpacity:1,interactive:false}).addTo(map);
   }
+  L.circleMarker(ll(tows[0].points[0]),{radius:3,interactive:false}).addTo(map).bindTooltip("Ripaille · Platter / T-bar",{permanent:true,direction:"right"});
   const labels=[];
   const stations=land.lifts.flatMap(l=>[l.points[0],l.points.at(-1)]);
   for(const {x,z,text,kind,elevation} of mountain.labels){
@@ -476,7 +478,7 @@ function makeMountain(world){
   }
   for(const p of pistes)stroke(p.points,'#fff',52)
   for(const p of pistes)stroke(p.points,colors[p.grade],31)
-  for(const l of world.lifts){
+  for(const l of world.lifts.concat(tows)){
     pen.setLineDash([32,23]);stroke(l.points,'#192e4a',16);pen.setLineDash([])
     for(const [x,z] of [l.points[0],l.points.at(-1)]){
      pen.beginPath();pen.arc(x,z,24,0,Math.PI*2);pen.fillStyle='#192e4a';pen.fill()

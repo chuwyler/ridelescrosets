@@ -50,7 +50,7 @@ export function hutIndex(huts){
 }
 
 export function collider(huts,poles,trees,lake,height,hutsAt=hutIndex(huts)){
-  const towers=poles.map(([x,z])=>({x,z,top:height(x,z)+11.25}));
+  const towers=poles.map(([x,z,h=11.25])=>({x,z,top:height(x,z)+h}));
   for(const h of huts){
     // The roof projection has a measured peak. Only synthetic
     // rectangular fixtures need an inferred minimum building height.

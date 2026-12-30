@@ -1,3 +1,4 @@
+import {pickup,hook,unhook,stepTow} from "../world/ripaille.js";
 import flagArt from './flag.js';
 import {beginTransfer,advanceTransfer,walk as walkDriver} from '../physics/parking.js';
 import {stepRatrac} from '../physics/ratrac.js';
@@ -131,7 +132,7 @@ async function init(){
   let captionTimer,trick=false;
   const held=new Set(),button=el('spin');
   function spin(angle){
-    if(mode==='ski'&&!s.fall&&!s.air&&(sport==='ski'||sport==='board'))trick=angle;
+    if(mode==='ski'&&!s.tow&&!s.fall&&!s.air&&(sport==='ski'||sport==='board'))trick=angle;
   }
   button.onpointerdown=e=>{
     if(e.button!==0)return;
@@ -142,6 +143,11 @@ async function init(){
   button.onclick=e=>{if(!e.detail)spin(360)};
   el('halfSpin').onclick=()=>spin(180);
   function park(){
+    if(mode==="ski"&&!race?.active&&(sport==="ski"||sport==="board")){
+      const line=pickup(s);
+      if(s.tow)unhook(s);else if(line)hook(s,line);else return;
+      trick=false;release();hud();return;
+    }
     if(mode!=='ski'||s.transfer||!['sled','ratrac'].includes(sport))return;
     const next=beginTransfer(land,s);
     if(typeof next==='string'){
@@ -187,6 +193,7 @@ async function init(){
   function setControls(walking=false,announce=true){
     el('altitude').hidden=sport!=='flight';
     el('park').disabled=!!s.transfer;
+    el('park').title='Get off or back on (E)';
     el('park').hidden=sport!=='sled'&&sport!=='ratrac';
     el('park').textContent=s.parked?'Get on · E':'Get off · E';
     el('blade').hidden=sport!=='ratrac'||!!s.parked;
@@ -306,6 +313,11 @@ async function init(){
     if(label.textContent!==value)label.textContent=value;
   }
   function hud(){
+    if(sport==="ski"||sport==="board"){
+      const line=pickup(s),button=el("park");
+      button.hidden=!!race?.active||!(line||s.tow);
+      if(!button.hidden){reading("park",s.tow?"Let go · E":line.type+" · E");button.title=button.textContent}
+    }
     if(sport==='flight')reading('altitude',Math.round(s.y+s.air)+' m ASL');
     if(s.walk){
       const phase=!s.walk.anchor?'landing':s.walk.onFoot?'walking':'ready';
@@ -434,7 +446,8 @@ async function init(){
         if(next!==s){s=next;release();setControls();return false}
         return true;
       }
-      if(s.parked)walkDriver(land,area,s,input,1/120);
+      if(s.tow)stepTow(land,s,1/120);
+      else if(s.parked)walkDriver(land,area,s,input,1/120);
       else if(sport==='flight'){
         const walk=s.walk,ready=walk?.anchor;
         if(!walk)stepFlight(land,area,s,input,1/120);

@@ -1,3 +1,4 @@
+import {tows} from "./ripaille.js";
 import {courseGuides} from './guides.js';
 import {mountain} from './region.js';
 import {roadField} from './roads.js';
@@ -99,7 +100,7 @@ export function terrain(deltas,horizon,water,canopy,features,prepare){
       trees[i]={x,z,h:size,y:height(x,z)};
     }
   }
-  const poles=lifts.flatMap(l=>l.points);
+  const poles=lifts.flatMap(l=>l.points).concat(tows.flatMap(l=>l.towers.map(([x,z])=>[x,z,5.6])));
   // The original 12 m sample may miss a stand in the other three 6 m
   // cells. Only fill such gaps where several neighbouring canopy samples
   // agree. Keep the original stream and every established stem unchanged.

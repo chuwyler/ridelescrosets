@@ -1,3 +1,4 @@
+import {surfaceLifts} from "./ripaille.js";
 import {makeWalker} from '../athletes/walker.js';
 import {makeRatrac} from '../athletes/ratrac.js';
 import {makeSled} from '../athletes/sled.js';
@@ -89,6 +90,7 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
   light.position.copy(sun);
   const fill=new T.HemisphereLight(0xeff4ff,0xb0bcdd,2.1);
   scene.add(light,fill);
+  const updateTows=surfaceLifts(scene,land);
   // Start linking the shared terrain program while building the scenery.
   // Compile a single tile with the lights used by the main pass.
   const tile=scene.children.find(o=>o.material===tiles.surface);
@@ -402,6 +404,7 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
       camera.clearViewOffset();camera.aspect=width/height;
     }
     const state=s;
+    updateTows(s);
     if(!s.transfer)s=equipmentPose(land,state);
     const {x,z,y,air,heading}=s;
     setTime(s.hour,s.date);

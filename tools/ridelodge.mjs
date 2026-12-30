@@ -38,6 +38,24 @@ const arrays=['height','horizon','water','trees'].map((key,i)=>{
   return i<2?new Int16Array(bytes.buffer,bytes.byteOffset,bytes.length/2):bytes;
 });
 const land=terrain(...arrays,features,world=>forestFill(world,settings.forestFill));
+const {tows,pickup,hook,stepTow,unhook}=await import('../src/world/ripaille.js');
+for(const line of tows)for(const sport of ['ski','board']){
+  const [x,z]=line.point(-3);
+  const s={...start(land,{x,z,heading:line.heading+2}),sport};
+  if(pickup(s)!==line||pickup({...s,sport:'sled'})||pickup({...s,air:1}))throw Error('Incorrect lift selection');
+  hook(s,line);stepTow(land,s,.1);unhook(s);
+  if(s.tow)throw Error('Release failed');
+  hook(s,line);
+  const bottom=s.y;
+  for(let i=0;s.tow&&i<50000;i++){
+    stepTow(land,s,1/120);
+    if(i%30===0&&(s.y!==land.height(s.x,s.z)||land.obstacle(s.x,s.z)))throw Error('Blocked tow path');
+  }
+  if(s.tow||s.y-bottom<230)throw Error('Tow did not reach summit');
+  for(let i=0;i<120;i++)stepRun(land,full,s,{turn:1,brake:false,tuck:true,jump:false},1/120);
+  if(s.end||s.crashes||!Number.isFinite(s.x))throw Error('Blocked unload');
+  console.log(line.name,sport,'climb',Math.round(s.y-bottom),'m');
+}
 const {holdsSnow,powderDepth}=await import('../src/rendering/snow-contact.js');
 let covered=0;
 for(let x=1950;x<=2070;x++)for(let z=4020;z<=4140;z++){
