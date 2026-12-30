@@ -1,3 +1,4 @@
+import sabrinaArt from './sabrina-art.js';
 import {landmarks} from './landmarks.js';
 import {visibleStream} from './visible-stream.js';
 import {glassField,reflectedAlps,riderGlass} from './glass.js';
@@ -718,7 +719,38 @@ function exterior(sky,valley,grain,strip){
   return mat;
 }
 
+// LV95 2'553'059 / 1'114'073. Present a readable face in both directions.
+function sabrinaSign(scene,land){
+  const x=2059,z=3927,{gx,gz}=land.slope(x,z,12);
+  const sign=new T.Group();
+  sign.name='Sabrina Barbara!';
+  sign.position.set(x,land.height(x,z),z);
+  sign.rotation.y=Math.atan2(gx,gz);
+  const timber=new T.MeshStandardMaterial({color:0x744529});
+  for(const side of [-1,1]){
+    const post=new T.Mesh(new T.BoxGeometry(.095,1.4,.095),timber);
+    post.position.set(side*.54,.05,0);
+    sign.add(post);
+  }
+  const panel=new T.Mesh(new T.BoxGeometry(1.5,2,.085),timber);
+  panel.position.y=1.65;
+  sign.add(panel);
+  const map=new T.TextureLoader().load(sabrinaArt);
+  map.colorSpace=T.SRGBColorSpace;
+  map.anisotropy=4;
+  const print=new T.MeshBasicMaterial({map,toneMapped:false});
+  const sheet=new T.PlaneGeometry(1.5,2);
+  for(const side of [-1,1]){
+    const face=new T.Mesh(sheet,print);
+    face.position.set(0,1.65,side*.044);
+    if(side<0)face.rotation.y=Math.PI;
+    sign.add(face);
+  }
+  scene.add(sign);
+}
+
 export function chalets(scene,land,sky,light,terrain){
+  sabrinaSign(scene,land);
   if(!land.roofs.length)return ()=>{};
   // Snowpark lip, dye stripes and two pennants outside the riding lane.
   const park=new T.Group();scene.add(park);
