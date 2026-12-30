@@ -1,4 +1,4 @@
-import guestArt from './window-guest.js';
+import {windowGuest} from './window-guest.js';
 import flagArt from '../app/flag.js';
 import sabrinaArt from './sabrina-art.js';
 import {landmarks} from './landmarks.js';
@@ -1285,10 +1285,18 @@ function planachaux(scene,x,z){
  const dark=0x382217,beam=0x573321,cedar=0x996341,snow=0xf5faff,cream=0xf6dfb9;
  const wood=[0x78452a,0x6b412a,0x815438,0x69402b,0x885635];
  part(0,-3.7,0,8.45,5.6,10.5,0x776d62);
- part(0,.95,0,8.4,4,10.45,dark);
+ // Recess behind the opening on the northeast wall.
+ function wall(y,w,h,d,col){
+   part(-.65,y,0,w*2-1.3,h,d,col);
+   part(w-.65,y,(3.1-d/2)/2,1.3,h,d/2+3.1,col);
+   part(w-.65,y,(4.04+d/2)/2,1.3,h,d/2-4.04,col);
+ }
+ wall(.95,4.2,4,10.45,dark);
  for(let i=0;i<34;i++){
    const y=-1+i*.18,w=Math.min(4.24,(5.07-y)/.48);
-   part(0,y,0,w*2,.174,10.53,wood[(i*17+Math.floor(i/4))%5]);
+   const tint=wood[(i*17+Math.floor(i/4))%5];
+   if(y>.42&&y<1.95)wall(y,w,.174,10.53,tint);
+   else part(0,y,0,w*2,.174,10.53,tint);
  }
  const angle=Math.atan(.48);
  for(const side of [-1,1]){
@@ -1310,7 +1318,7 @@ function planachaux(scene,x,z){
  }
  function windowAt(x,y,z,yaw,w,h,open=false){
    function box(u,v,t,b,l,d,col){part(x+u*Math.cos(yaw)+t*Math.sin(yaw),y+v,z-u*Math.sin(yaw)+t*Math.cos(yaw),b,l,d,col,0,yaw)}
-   box(0,0,0,w+.22,h+.2,.16,dark);box(0,0,.1,w,h,.06,0x284054);
+   if(!open){box(0,0,0,w+.22,h+.2,.16,dark);box(0,0,.1,w,h,.06,0x284054);}
    for(const s of [-1,1]){
      box(s*w*.5,0,.15,.065,h,.08,cream);
      box(0,s*h*.5,.15,w+.13,.072,.09,cream);
@@ -1318,7 +1326,10 @@ function planachaux(scene,x,z){
      for(const k of [-1,1])box(s*(w*.75+.15),k*h*.37,.16,w*.49,.08,.06,beam);
    }
    if(open){
-     box(0,0,.131,w,h,.01,0x060606);
+     for(const side of [-1,1]){
+       box(side*.48,0,.04,.085,h+.1,.21,dark);
+       box(0,side*.685,.04,1.04,.07,.21,dark);
+     }
      box(0,-h*.47,.2,w+.12,.095,.36,snow);
      return;
    }
@@ -1358,12 +1369,7 @@ function planachaux(scene,x,z){
  for(const [key,data] of Object.entries({position:vertices,normal:normals,color:colors}))g.setAttribute(key,new T.Float32BufferAttribute(data,3));
  const hut=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.89}));
  // Looking southwest from Le Chaudron, local +Z is viewer left.
- const portrait=new T.TextureLoader().load(guestArt);
- portrait.colorSpace=T.SRGBColorSpace;portrait.anisotropy=4;
- const guest=new T.Mesh(new T.PlaneGeometry(.88,1.1),
-   new T.MeshStandardMaterial({map:portrait,roughness:1,emissiveMap:portrait,emissive:0x535353}));
- guest.rotation.y=Math.PI/2;
- guest.position.set(4.38,1.105,3.57);hut.add(guest);
+ scene.userData.windowGuest=windowGuest(hut);
  hut.position.set(x,1736.65,z);hut.rotation.y=Math.PI/4;
  const metal=new T.MeshStandardMaterial({color:0xb4bcc1,metalness:.35,roughness:.48});
  const mast=new T.Mesh(new T.CylinderGeometry(.045,.075,5.8,14),metal);

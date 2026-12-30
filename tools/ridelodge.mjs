@@ -39,9 +39,10 @@ const arrays=['height','horizon','water','trees'].map((key,i)=>{
 });
 const land=terrain(...arrays,features,world=>forestFill(world,settings.forestFill));
 {
-  const {shapeMur}=await import('../src/world/mur-suisse.js');
+  const {shapeMur,mogulScale}=await import('../src/world/mur-suisse.js');
   const bumps=new Int16Array(land.dem.length);
   const length=shapeMur(bumps,pistes);
+  if(mogulScale(50,length)!==1||Math.abs(mogulScale(25+.4*length,length)-.5)>1e-6||mogulScale(.8*length,length)!==0)throw Error("Incorrect mogul taper");
   if(Math.abs(length-852)>1)throw Error('Incomplete Mur Suisse route');
   for(const side of [-1,1]){
     if(land.packed(201,4230+side*37)<.95||land.packed(201,4230+side*45)>.05)throw Error('Incorrect piste width');

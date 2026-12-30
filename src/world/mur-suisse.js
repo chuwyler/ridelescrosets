@@ -30,7 +30,7 @@ export function shapeMur(dem,pistes){
       const d=(a-t*p.dx)**2+(b-t*p.dz)**2;
       if(d<nearest){nearest=d;along=p.start+t*p.len}
     }
-    const weight=fade((40-Math.sqrt(nearest))/6)*fade(along/22)*fade((.8*length-along)/19);
+    const weight=fade((40-Math.sqrt(nearest))/6)*fade(along/22)*mogulScale(along,length);
     if(!weight)continue;
     // Warp staggered rows in world space so troughs flow across bends.
     const u=(x+1.4*Math.sin(z*.22)+2*Math.sin(x*.083+z*.09))/7.8;
@@ -41,4 +41,9 @@ export function shapeMur(dem,pistes){
     dem[j*3000+i]+=Math.round(10*weight*(amplitude*mound-.23));
   }
   return length;
+}
+
+// Preserve the original summit profile, then taper linearly by route distance.
+export function mogulScale(along,length){
+  return Math.min(1,Math.max(0,(.8*length-along)/(.8*length-50)));
 }

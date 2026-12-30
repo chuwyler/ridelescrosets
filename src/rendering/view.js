@@ -408,6 +408,7 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
     }
     const state=s;
     updateTows(s);updateChairs(s);
+    scene.userData.windowGuest?.(s,preview);
     if(!s.chair&&!s.transfer)s=equipmentPose(land,state);
     const {x,z,y,air,heading}=s;
     setTime(s.hour,s.date);
