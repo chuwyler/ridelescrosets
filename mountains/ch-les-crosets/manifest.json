@@ -161,7 +161,7 @@
     }
   ],
   "credit": "© swisstopo",
-  "description": "Explore a 6 × 6 km sector around Les Crosets.",
+  "description": "Explore a 7 × 7 km sector around Les Crosets.",
   "source": "swisstopo swissALTI3D 2024 supplies ground heights. OpenStreetMap supplies mapped features. Buildings, tower positions and piste widths are approximations. Canopy estimates use swisstopo swissSURFACE3D Raster 2021, 2022. The distant horizon repeats the sector edges.",
   "country": "Switzerland",
   "schema": 1,

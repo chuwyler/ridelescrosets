@@ -273,7 +273,7 @@ async function init(){
   const race=RACE_ROUTES&&friends?raceMenu({
     home:back,release,invalidate:preview.invalidate,freeze:()=>set('waiting'),
     launch(session,pose){
-      sport=session.sport;area=[0,0,6000,6000];
+      sport=session.sport;area=[-500,-500,6500,6500];
       draw??=view(land,el('mountain'),alpine,undefined,session.hour);
       launch({...start(land,pose),...pose,sport,jacket:session.id,hour:session.hour,date:defaultDate,race:session});
     },
@@ -347,7 +347,7 @@ async function init(){
     ctx.translate(180,180);ctx.rotate(-s.heading);
     ctx.save();ctx.scale(.37,.37);ctx.translate(-s.x,-s.z);
     ctx.globalAlpha=.81;
-    ctx.drawImage(mapImage,0,0,6000,6000);
+    ctx.drawImage(mapImage,-500,-500,7000,7000);
     ctx.globalAlpha=1;ctx.lineWidth=6;ctx.strokeStyle='#ffffffbf';
     ctx.strokeRect(area[0],area[1],area[2]-area[0],area[3]-area[1]);
     ctx.strokeStyle='#dc3619';ctx.stroke(routeInk);

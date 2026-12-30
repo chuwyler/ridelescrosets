@@ -17,7 +17,7 @@ export function toggleVehicle(land,s){
   for(const angle of [Math.PI/2,-Math.PI/2]){
     const r=s.sport==='ratrac'?4.7:2.4;
     const x=s.x+r*Math.sin(s.heading+angle),z=s.z-r*Math.cos(s.heading+angle);
-    if(x<1||z<1||x>5999||z>5999||land.obstacle(x,z)||land.sweep(s.x,s.z,x-s.x,z-s.z,0,0,true))continue;
+    if(x< -499||z< -499||x>6499||z>6499||land.obstacle(x,z)||land.sweep(s.x,s.z,x-s.x,z-s.z,0,0,true))continue;
     const parked={...s,v:0,flat:0,throttle:0,edge:0,reverse:false,dance:0,empty:true};
     return {...start(land,{x,z,heading:s.heading}),sport:'foot',parked,
       t:s.t,travel:s.travel,descent:s.descent,top:s.top,hour:s.hour,date:s.date,jacket:s.jacket,dance:s.dance,beat:s.beat};

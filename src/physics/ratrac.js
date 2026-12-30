@@ -3,12 +3,14 @@ import {move} from './physics.js';
 // Sparse edits live with the loaded mountain, across restarts and equipment choices.
 export function snowWorks(land){
   const tracks=[],snow=new Map(),dirty=new Set(),baseSnow=new Map();
-  const original=land.packed;
-  land.packed=(x,z)=>Math.max(original(x,z),snow.has((z>>1)*3000+(x>>1))?1:0);
+  const original=land.packed,grid=land.expanded??land.dem;
+  const side=Math.sqrt(grid.length),pad=side-3000;
+  land.packed=(x,z)=>Math.max(original(x,z),snow.has(((z+pad)>>1)*side+((x+pad)>>1))?1:0);
   function patch(x,z,r,visit){
-    for(let j=Math.max(0,Math.floor((z-r)/2));j<=Math.min(2999,(z+r)>>1);j++)
-      for(let i=Math.max(0,Math.floor((x-r)/2));i<=Math.min(2999,(x+r)>>1);i++)
-        visit(j*3000+i,2*i+1-x,2*j+1-z);
+    x+=pad;z+=pad;
+    for(let j=Math.max(0,Math.floor((z-r)/2));j<=Math.min(side-1,(z+r)>>1);j++)
+      for(let i=Math.max(0,Math.floor((x-r)/2));i<=Math.min(side-1,(x+r)>>1);i++)
+        visit(j*side+i,2*i+1-x,2*j+1-z);
   }
   function stamp(s){
     const {x,z,heading}=s,c=Math.cos(heading),d=Math.sin(heading);
@@ -22,7 +24,7 @@ export function snowWorks(land){
     });
     // Remove only the moving load. Released mounds remain in the DEM.
     if(!s.blade||s.reverse||!s.advance){s.load=0;s.pile=null;return}
-    if(s.pile)for(const [i,n] of s.pile){land.dem[i]-=n;dirty.add(i)}
+    if(s.pile)for(const [i,n] of s.pile){grid[i]-=n;dirty.add(i)}
     s.load=Math.min(2.6,(s.load||0)+.13*s.advance);
     s.pile=[];
     // Distribute the extra half-load over the same footprint. Carry half
@@ -32,12 +34,12 @@ export function snowWorks(land){
       const cross=(u*c+v*d)/4.3,along=(u*d-v*c)/3.7;
       const n=Math.round(10*s.load*Math.max(0,1-cross*cross-along*along)**2);
       if(!n)return;
-      const base=land.dem[i];
+      const base=grid[i];
       if(!baseSnow.has(i))baseSnow.set(i,base);
       const desired=1.5*n+remainder;
       remainder=desired-Math.floor(desired);
       const added=Math.min(Math.floor(desired),baseSnow.get(i)+60-base);
-      land.dem[i]+=added;s.pile.push([i,added]);dirty.add(i);
+      grid[i]+=added;s.pile.push([i,added]);dirty.add(i);
     });
   }
   return {stamp,tracks,snow,dirty};

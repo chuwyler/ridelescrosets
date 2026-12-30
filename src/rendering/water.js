@@ -33,7 +33,7 @@ vec3 frozenLake(vec3 p,vec3 ray,float dist,float light,float daylight,vec3 shelf
   // A shallow wind lip marks the bank.
   snow+=vec3(.004,.002,-.012)*(1.-direct)+vec3(.024,.016,-.024)*direct*smoothstep(.1,.35,sun.y);
   snow+=.025*broad+.018*frost+.011*grain;
-  float bank=textureLod(lakeMask,p.xz/6000.,1.).r;
+  float bank=textureLod(lakeMask,(p.xz+500.)/7000.,1.).r;
   float lip=1.-smoothstep(.54,.91,bank+.13*frost);
   snow*=1.-lip*(.07+.065*broad+.03*frost);
   // A broken snow shelf and the cooler trough just inside it.
@@ -41,7 +41,7 @@ vec3 frozenLake(vec3 p,vec3 ray,float dist,float light,float daylight,vec3 shelf
   // stationary and fades before the shoreline becomes sub-pixel.
   float shore=1.-smoothstep(110.,440.,dist);
   if(shore>0.){
-    float band=textureLod(lakeMask,p.xz/6000.,2.).r+.075*frost+.025*grain;
+    float band=textureLod(lakeMask,(p.xz+500.)/7000.,2.).r+.075*frost+.025*grain;
     float crest=1.-smoothstep(.015,.12,abs(band-.60));
     float trough=1.-smoothstep(.019,.115,abs(band-.745));
     float patches=.42+.58*smoothstep(-.35,.29,broad+.45*frost);

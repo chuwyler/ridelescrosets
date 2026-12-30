@@ -2,7 +2,8 @@ import {isMur} from './mur-suisse.js';
 import {pisteLayer,mountain} from './region.js';
 import {vectorGrid} from './vector-grid.js';
 import {preparedRuns} from './runs.js';
-export const pistes=preparedRuns();
+import {borderRuns} from './border-runs.js';
+export const pistes=preparedRuns().concat(borderRuns);
 export {trimFinish} from './approach.js';
 
 export const colors={easy:'#1768cd',intermediate:'#ce301f',expert:'#1d1f27'};

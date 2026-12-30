@@ -179,7 +179,7 @@ export function crownShade(data,trees){
       for(let i=Math.max(0,Math.floor((t.x-r)/2));i<3000&&2*i<=t.x+r;i++){
         const d=((2*i+1-t.x)**2+(2*j+1-t.z)**2)/(r*r);
         if(d>=1)continue;
-        const k=4*(j*3000+i)+3;
+        const k=4*((j+250)*3500+i+250)+3;
         data[k]=Math.max(data[k],Math.min(255,t.h*21)*(1-d)**2);
       }
     }

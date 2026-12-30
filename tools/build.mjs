@@ -26,7 +26,7 @@ const fields={
   DIGEST:createHash("sha256").update(JSON.stringify(pack)).digest("hex"),
   ID:pack.id,NAME:escape(pack.name),CREDIT:escape(pack.credit),
   AREA:escape(pack.country?pack.name+', '+pack.country:pack.name),
-  DESCRIPTION:escape(pack.description),SOURCE:escape(pack.source),
+  DESCRIPTION:escape(pack.description),SOURCE:escape(pack.source+' · Extended pistes via OpenSkiMap © OpenStreetMap contributors · Extended terrain © swisstopo swissALTI3D · Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA, all rights reserved.'),
   OSM_DETAILS:osm?'<p class="credit">'+link+' · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a></p>':''
 };
 const layers=mountainLayers(pack);
@@ -37,6 +37,7 @@ const elevations = {
     builder.onResolve({filter:/^#layer\//},({path})=>({path:resolve('src/world',path.slice(7)+'.gz')}));
     builder.onLoad({filter:/\.gz$/},({path})=>{
       const layer=layers.find(item=>path===resolve(item.path??'src/world/'+item.name+'.gz'));
+      if(!layer&&path.endsWith('/border.gz'))return {contents:readFileSync(path),loader:'binary'};
       if(!layer)return;
       return counts?{contents:JSON.stringify(layer.request),loader:'json'}:{contents:layer.bytes,loader:'binary'};
     });

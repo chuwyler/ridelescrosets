@@ -152,7 +152,7 @@ export function bushes(scene,land,light,texture=twig(),alpine=false,shadowScene)
         vec3 n=normalize(mat3(instanceMatrix)*normal);
         // Clearance in the terrain horizon is relative to the ground
         // below each branch. Correct for the local slope across the crown.
-        vec2 grade=(textureLod(field,root.xz/6000.,0.).rg*255.-128.)/34.;
+        vec2 grade=(textureLod(field,(root.xz+500.)/7000.,0.).rg*255.-128.)/34.;
         float above=max(0.,world.y-root.y-dot(grade,world.xz-root.xz));
         point=vec4(world,above);
         lightTerms=vec4(n,smoothstep(-.14,.8,dot(n,sun)));
@@ -190,7 +190,7 @@ export function bushes(scene,land,light,texture=twig(),alpine=false,shadowScene)
             if(cover<1.)cover=mix(cover,1.,mapped?firMask(p+sun*.055):firShade(p,dist).x);
           }
           if(local<1.){
-            float broad=textureLod(field,p.xz/6000.,0.).b*63.75;
+            float broad=textureLod(field,(p.xz+500.)/7000.,0.).b*63.75;
             cover=mix(smoothstep(0.,2.5,broad-point.w),cover,local);
           }
           if(cover<1.){

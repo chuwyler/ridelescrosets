@@ -33,9 +33,8 @@ export function actorLight(land,forest,sun,mask){
     if(Math.abs(i-corner.x-size/2)<4&&Math.abs(j-corner.y-size/2)<4)return;
     corner.set(i-size/2,j-size/2);
     for(let v=0;v<size;v++){
-      const row=T.MathUtils.clamp(corner.y+v,0,2999)*3000;
       for(let u=0;u<size;u++)
-        data[v*size+u]=.1*land.dem[row+T.MathUtils.clamp(corner.x+u,0,2999)];
+        data[v*size+u]=land.height(1+2*(corner.x+u),1+2*(corner.y+v));
     }
     ground.needsUpdate=true;
     // Skip the local ray march in open terrain and above the treetops.

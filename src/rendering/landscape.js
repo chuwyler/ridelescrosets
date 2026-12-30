@@ -259,16 +259,16 @@ vec2 skyTransfer(vec2 xz,vec3 key){
   return vec2(field.r,max(0.,dot(bank,key)))*(1.-smoothstep(2850.,3000.,edge));
 }`;
 
+const corePixel=i=>(Math.floor(i/3000)+250)*3500+i%3000+250;
 function surface(land,mask,rig,forest,sky,relief,alpine,walls){
-  const {dem,water}=land;
-  const data=new Uint8Array(3000*3000*4);
-  for(let row=0;row<dem.length;row+=3000){
-    const north=row===0?0:-3000,south=row+3000===dem.length?0:3000;
-    const end=row+2999;
+  const {expanded:dem,water}=land;
+  const data=new Uint8Array(3500*3500*4);
+  for(let row=0;row<dem.length;row+=3500){
+    const north=row===0?0:-3500,south=row+3500===dem.length?0:3500;
+    const end=row+3499;
     for(let i=row;i<=end;i++){
       data[i*4]=clamp(128+(dem[i===end?i:i+1]-dem[i===row?i:i-1])*.85,0,255);
       data[i*4+1]=clamp(128+(dem[i+south]-dem[i+north])*.85,0,255);
-      data[i*4+2]=mask[i];
     }
   }
   crownShade(data,land.trees);
@@ -287,12 +287,16 @@ function surface(land,mask,rig,forest,sky,relief,alpine,walls){
     remaining-=bands[i];
     if(remaining<0){treeLine=25*i+12.5;break;}
   }
-  const field=new T.DataTexture(data,3000,3000);
+  const field=new T.DataTexture(data,3500,3500);
   const cord=staticTexture(pisteGrid.width,pisteGrid.height,T.RGBAFormat,()=>ploughedEdges(land.groom,pisteGrid,segments));
   // Share the lake sampler with the editable run mask and pass direction.
-  const pixels=new Uint8Array(water.length*4);
-  for(let i=0;i<water.length;i++)pixels[4*i]=water[i]?255:0;
-  const lake=new T.DataTexture(pixels,3000,3000);
+  const pixels=new Uint8Array(data.length);
+  for(let i=0;i<water.length;i++){
+    const k=4*corePixel(i);
+    pixels[k]=water[i]?255:0;
+    data[k+2]=mask[i];
+  }
+  const lake=new T.DataTexture(pixels,3500,3500);
   function print(i,a){
     pixels[i*4+1]=255;
     pixels[i*4+2]=128+127*Math.cos(a);
@@ -363,13 +367,13 @@ function surface(land,mask,rig,forest,sky,relief,alpine,walls){
       vec3 eye=p-cameraPosition;
       float dist=length(eye);
       vec3 ray=eye/dist;
-      vec4 tex=texture2D(field,p.xz/6000.);
+      vec4 tex=texture2D(field,(p.xz+500.)/7000.);
       vec2 g=(tex.rg*255.-128.)/34.;
       if(n.y>1.5)g+=n.xz;
       float surveyRange=max(abs(p.x-3000.),abs(p.z-3000.));
-      float local=step(surveyRange,2999.);
+      float local=step(surveyRange,3499.);
       vec3 up=mix(normalize(n+vec3(0.,.001,0.)),normalize(vec3(-g.x,1.,-g.y)),local);
-      float rangeMix=smoothstep(3020.,3250.,surveyRange);
+      float rangeMix=smoothstep(3520.,3750.,surveyRange);
       // Local snow uses the full survey. Only the outer ranges need
       // the horizon normal, curvature and occlusion sample.
       vec4 ridge=vec4(128./255.,128./255.,0.,.5);
@@ -380,7 +384,7 @@ function surface(land,mask,rig,forest,sky,relief,alpine,walls){
       ${snowGrain}
       float crystal=noise(q*vec2(18.,42.));
       vec4 pass=texture2D(groom,${pisteGrid.uv});
-      vec4 catPass=texture2D(lakeMask,p.xz/6000.);
+      vec4 catPass=texture2D(lakeMask,(p.xz+500.)/7000.);
       float fresh=smoothstep(.23,.74,catPass.g);
       float packedLevel=max(pass.r,catPass.g);
       float run=local*smoothstep(${feather[0]},${feather[1]},packedLevel);
@@ -590,7 +594,7 @@ float daylight=smoothstep(0.,.035,sun.y);
           *(1.-smoothstep(300.,750.,dist))*(1.-smoothstep(.13,.27,slope));
         vec3 powderUp=up;
         if(aerial>0.){
-          vec2 broad=(textureLod(field,p.xz/6000.,1.65).rg*255.-128.)/34.;
+          vec2 broad=(textureLod(field,(p.xz+500.)/7000.,1.65).rg*255.-128.)/34.;
           powderUp=normalize(mix(up,normalize(vec3(-broad.x,1.,-broad.y)),.65*aerial));
         }
         float contour=(.069+.053*detailFade)*folds+.011*ripple*detailFade+.034*drift;
@@ -671,7 +675,7 @@ float daylight=smoothstep(0.,.035,sun.y);
       float transport=.313*forwardSnow*entry/((1.06-forwardSnow)*(entry+escape));
       float snowLayer=(coverage+.48*run)*snowDetail*light;
       col+=vec3(.093,.112,.107)*min(transport,1.35)*edScatter*snowLayer;
-      float wet=texture2D(lakeMask,p.xz/6000.).r*local;
+      float wet=texture2D(lakeMask,(p.xz+500.)/7000.).r*local;
       float edge=wet+.16*fleck+.033*crust;
 
       if(wet>.02){
@@ -760,7 +764,7 @@ float daylight=smoothstep(0.,.035,sun.y);
       vec2 change=vec2(dFdx(pass.a),dFdy(pass.a));
       if(closeSnow>.001){
         vec2 uv=p.xz+.10*vec2(drift,drift+.22*fleck);
-        vec2 fallLine=textureLod(field,p.xz/6000.,3.).rg-.502;
+        vec2 fallLine=textureLod(field,(p.xz+500.)/7000.,3.).rg-.502;
         float alongX=smoothstep(-.04,.04,abs(fallLine.x)-abs(fallLine.y));
         float shoulder=smoothstep(.00,.20,packedLevel)*(1.-run);
         float lip=4.*run*(1.-run);
@@ -885,15 +889,15 @@ float daylight=smoothstep(0.,.035,sun.y);
 }
 // Tiles share exact boundary samples at full detail. A vertical skirt
 // hides the gap wherever two levels of detail meet.
-function grid(x,z,size,step,height,skirt=0,reuse=false){
-  const count=size/step,N=count+1+(skirt?2:0);
-  const Index=N*N<=65535?Uint16Array:Uint32Array;
-  const pos=new Float32Array(N*N*3),idx=new Index((N-1)*(N-1)*6);
+function grid(x,z,size,step,height,skirt=0,reuse=false,depth=size){
+  const rows=depth/step,M=rows+1+(skirt?2:0),count=size/step,N=count+1+(skirt?2:0);
+  const Index=N*M<=65535?Uint16Array:Uint32Array;
+  const pos=new Float32Array(N*M*3),idx=new Index((N-1)*(M-1)*6);
   let k=0;
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
-    const X=x+clamp(i-Number(!!skirt),0,count)*step,Z=z+clamp(j-Number(!!skirt),0,count)*step;
+  for(let j=0;j<M;j++)for(let i=0;i<N;i++){
+    const X=x+clamp(i-Number(!!skirt),0,count)*step,Z=z+clamp(j-Number(!!skirt),0,rows)*step;
     const a=j*N+i;
-    pos[a*3]=X;pos[a*3+1]=height(X,Z)-((i*j===0||i===N-1||j===N-1)?skirt:0);pos[a*3+2]=Z;
+    pos[a*3]=X;pos[a*3+1]=height(X,Z)-((i*j===0||i===N-1||j===M-1)?skirt:0);pos[a*3+2]=Z;
     if(!reuse&&i*j){
       idx[k++]=a-N-1;idx[k++]=a-1;idx[k++]=a-N;
       idx[k++]=a-N;idx[k++]=a-1;idx[k++]=a;
@@ -907,11 +911,11 @@ function grid(x,z,size,step,height,skirt=0,reuse=false){
 }
 // Partition the original grid indices into small patches. A single 250 m
 // near tile can otherwise submit 32k triangles behind the chase camera.
-function patches(geo,layout){
-  const pos=geo.attributes.position,N=Math.sqrt(pos.count),step=6;
+function patches(geo,layout,columns){
+  const pos=geo.attributes.position,N=columns??Math.sqrt(pos.count),M=pos.count/N,step=6;
   const out=[],values=pos.array,bounds=layout?new T.Box3():null;
-  for(let z=0;z<N-1;z+=step)for(let x=0;x<N-1;x+=step){
-    const box=new T.Box3(),end=Math.min(x+step,N-1),bottom=Math.min(z+step,N-1);
+  for(let z=0;z<M-1;z+=step)for(let x=0;x<N-1;x+=step){
+    const box=new T.Box3(),end=Math.min(x+step,N-1),bottom=Math.min(z+step,M-1);
     // Each strip is contiguous. Write it directly into its final typed
     // array so crossing a tile boundary doesn't box thousands of indices.
     const row=(end-x)*6,shared=layout?.[out.length];
@@ -1053,9 +1057,12 @@ function batch(scene,mat,entries){
 export function backdropGrid(i,j,height,tiles,ridges){
   const ring=Math.max(Math.abs(i),Math.abs(j));
   if(ring>1)return ridgeTile(i,j,ridges);
-  const geo=grid(1+6000*i,1+6000*j,6000,50,height);
+  // Keep the outside ridge boundary fixed while enlarging the detailed centre.
+  const start=k=>k<0?-5999:k?6501:-499,width=i?5500:7000;
+  const geo=grid(start(i),start(j),width,50,height,0,false,j?5500:7000);
+  const parts=patches(geo,null,width/50+1);
   return Math.abs(i)!==Math.abs(j)?
-    stitchBackdrop(geo,patches(geo),i,j,height,tiles):{geo,parts:patches(geo)};
+    stitchBackdrop(geo,parts,i,j,height,tiles):{geo,parts};
 }
 export function landscape(scene,land,mask,rig,forest,sky,alpine){
   const ridges=ridgeSplits(land.far,land.horizon),relief=ridgeLight(ridges,sky.sun.value);
@@ -1067,10 +1074,10 @@ export function landscape(scene,land,mask,rig,forest,sky,alpine){
   atmosphere(scene,mat.uniforms.grain.value,light,alpine,mat.uniforms.seconds);
   const frustum=new T.Frustum(),vp=new T.Matrix4();
   const far=(x,z)=>{
-    const d=Math.max(Math.abs(x-3001),Math.abs(z-3001))-3000;
+    const d=Math.max(Math.abs(x-3001),Math.abs(z-3001))-3500;
     return T.MathUtils.lerp(land.height(x,z),land.far(x,z),clamp(d/100,0,1));
   };
-  for(let z=1;z<6001;z+=250)for(let x=1;x<6001;x+=250){
+  for(let z=-499;z<6501;z+=250)for(let x=-499;x<6501;x+=250){
     tiles.push({x,z});
   }
   for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++){
@@ -1095,7 +1102,7 @@ export function landscape(scene,land,mask,rig,forest,sky,alpine){
       let edited=false;
       if(size===2&&land.works?.dirty.size){
         for(const index of land.works.dirty){
-          const u=1+2*(index%3000)-tile.x,v=1+2*Math.floor(index/3000)-tile.z;
+          const u=-499+2*(index%3500)-tile.x,v=-499+2*Math.floor(index/3500)-tile.z;
           if(u>=-2&&u<=252&&v>=-2&&v<=252){edited=true;break}
         }
       }
@@ -1133,7 +1140,7 @@ export function landscape(scene,land,mask,rig,forest,sky,alpine){
   draw.updateLight=mask=>{
     relief.update(sky.sun.value);
     const field=mat.uniforms.field.value;
-    for(let i=0;i<mask.length;i++)field.image.data[i*4+2]=mask[i];
+    for(let i=0;i<mask.length;i++)field.image.data[corePixel(i)*4+2]=mask[i];
     field.needsUpdate=true;
   };
   return draw;

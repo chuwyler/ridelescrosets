@@ -66,7 +66,7 @@ export function backdrop(land,line,add){
       const size=18+draw()*15;
       // At the seam the mesh interpolates across 100 m between
       // the survey and backdrop. Keep out of that transition.
-      if(Math.max(Math.abs(u-3000),Math.abs(v-3000))<3100)continue;
+      if(Math.max(Math.abs(u-3000),Math.abs(v-3000))<3600)continue;
       add(u,land.far(u,v),v,-size);
     }
   }

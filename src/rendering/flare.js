@@ -66,7 +66,7 @@ export function optics(scene,land){
     let margin=1;
     for(let t=2;t<26000;t+=Math.max(2,t*.018)){
       const x=camera.position.x+t*sun.x,z=camera.position.z+t*sun.z;
-      const ground=x>=0&&z>=0&&x<6000&&z<6000?land.height(x,z):land.far(x,z);
+      const ground=x>=-500&&z>=-500&&x<6500&&z<6500?land.height(x,z):land.far(x,z);
       margin=Math.min(margin,(camera.position.y+t*sun.y-ground)/t);
       if(margin<-.012){lens.visible=false;return}
     }

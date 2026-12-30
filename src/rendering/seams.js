@@ -5,10 +5,10 @@ const size=250,cache=new Map();
 // Edge bits clockwise from north. A 25 m tile always has a 10 m
 // perimeter. Only a 10 m tile can have a full-resolution neighbour.
 export function detailEdges(tiles,i){
-  return (tiles[i-24]?.next===2?1:0)|
-    (i%24<23&&tiles[i+1].next===2?2:0)|
-    (tiles[i+24]?.next===2?4:0)|
-    (i%24&&tiles[i-1].next===2?8:0);
+  return (tiles[i-28]?.next===2?1:0)|
+    (i%28<27&&tiles[i+1].next===2?2:0)|
+    (tiles[i+28]?.next===2?4:0)|
+    (i%28&&tiles[i-1].next===2?8:0);
 }
 
 // Connect each edge to the first interior row. Merge the two sequences
@@ -89,10 +89,10 @@ export function transitionGrid(x,z,step,height,fine=0){
 export function stitchBackdrop(geo,parts,i,j,height,tiles){
   const vertical=Math.abs(i)>Math.abs(j);
   const axis=vertical?i:j;
-  const fixed=1+6000*(axis>0?axis:axis+1);
+  const fixed=axis>0?6501:-499;
   const old=geo.attributes.position;
   const pitch=2,n=25;
-  const pos=new T.BufferAttribute(new Float32Array((old.count+6000/pitch*(n-1)/n)*3),3);
+  const pos=new T.BufferAttribute(new Float32Array((old.count+7000/pitch*(n-1)/n)*3),3);
   pos.array.set(old.array);
   const cross=a=>vertical?pos.getX(a):pos.getZ(a);
   const along=a=>vertical?pos.getZ(a):pos.getX(a);
@@ -117,8 +117,8 @@ export function stitchBackdrop(geo,parts,i,j,height,tiles){
         pos.setXYZ(count,x,height(x,z),z);span.push(count++);
       }
       span.push(b);
-      const tile=Math.floor((along(a)+along(b)-2)/500);
-      const edge=tiles[vertical?24*tile+(i>0?23:0):tile+(j>0?23*24:0)];
+      const tile=Math.floor((along(a)+along(b)+998)/500);
+      const edge=tiles[vertical?28*tile+(i>0?27:0):tile+(j>0?27*28:0)];
       for(const full of [false,true]){
         const id=2*tile+Number(full),stride=full?1:5;
         if(!edges.has(id))edges.set(id,{edge,full,indices:[],box:new T.Box3()});

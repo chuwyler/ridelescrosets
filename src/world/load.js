@@ -10,6 +10,7 @@ import w from '#mountain/water.gz';
 import c from '#mountain/trees.gz';
 import {mountain} from './region.js';
 import {terrain} from './terrain.js';
+import border from './border.gz';
 import {unpack,elevation} from './elevation.js';
 
 export class LayerError extends Error {}
@@ -55,7 +56,7 @@ export async function load(cache='force-cache',prepare,requests=new AbortControl
   // A failed download must never leave a partially installed scene.
   setSpruce(atlas);
   setFabric(cloth);
-  const land=terrain(near,far,water,trees,features,prepare);
+  const land=terrain(near,far,water,trees,features,prepare,await unpack(border,Int16Array));
   land.lightGrid=sky;
   return land;
 }

@@ -11,7 +11,7 @@ import {collider,hutIndex} from '../physics/collision.js';
 // LV95 metres, x east and z south from the northwest corner of the pack.
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const rad=Math.PI/180;
-export const full=[0,0,6000,6000];
+export const full=[-500,-500,6500,6500];
 export function inside([l,t,r,b],x,z){return x>=l&&x<=r&&z>=t&&z<=b}
 export function decodeHeights(deltas,heightOffset=0){
   // Read signed deltas and reuse their storage for absolute decimetres.
@@ -26,7 +26,8 @@ export function decodeHeights(deltas,heightOffset=0){
   }
   return dem;
 }
-export function terrain(deltas,horizon,water,canopy,features,prepare){
+export function terrain(deltas,horizon,water,canopy,features,prepare,border){
+  let expanded;
   const dem=decodeHeights(deltas,mountain.heightOffset);
   shapeMur(dem,pistes);
   // Shape the snow in the same 2 m mesh used by rendering and collision.
@@ -43,20 +44,22 @@ export function terrain(deltas,horizon,water,canopy,features,prepare){
     return (horizon[i]*(1-u)+horizon[i+1]*u)*(1-v)+(horizon[i+1201]*(1-u)+horizon[i+1202]*u)*v;
   }
   function height(x,z){
-    const a=clamp((x-1)*.5,0,2998.99999),b=clamp((z-1)*.5,0,2998.99999);
+    const data=expanded??dem;
+    const stride=expanded?3500:3000,pad=expanded?250:0;
+    const a=clamp((x-1)*.5+pad,0,stride-1.00001),b=clamp((z-1)*.5+pad,0,stride-1.00001);
     const col=Math.floor(a),row=Math.floor(b);
-    const i=row*3000+col,u=a-col,v=b-row;
+    const i=row*stride+col,u=a-col,v=b-row;
     // Full-detail tiles sample the survey grid at exact vertices.
-    if(u===0&&v===0)return .1*dem[i];
+    if(u===0&&v===0)return .1*data[i];
     // Same diagonal as the near terrain mesh.
-    return .1*(u+v<1?dem[i]*(1-u-v)+dem[i+1]*u+dem[i+3000]*v:
-      dem[i+3001]*(u+v-1)+dem[i+1]*(1-v)+dem[i+3000]*(1-u));
+    return .1*(u+v<1?data[i]*(1-u-v)+data[i+1]*u+data[i+stride]*v:
+      data[i+stride+1]*(u+v-1)+data[i+1]*(1-v)+data[i+stride]*(1-u));
   }
   function slope(x,z,d=4){
     const gx=(height(x+d,z)-height(x-d,z))/(2*d),gz=(height(x,z+d)-height(x,z-d))/(2*d);
     return {gx,gz,bearing:Math.atan2(-gx,gz),degrees:Math.atan(Math.hypot(gx,gz))/rad};
   }
-  const lake=(x,z)=>water[clamp(z>>1,0,2999)*3000+clamp(x>>1,0,2999)];
+  const lake=(x,z)=>x>=0&&z>=0&&x<6000&&z<6000&&water[clamp(z>>1,0,2999)*3000+clamp(x>>1,0,2999)];
   const {buildings,lifts,roofs,chairs}=chairTerrain(features,height);
   const groom=pisteField();
   const huts=buildings.map(([x,z,w,d,a,y],i)=>({x,z,w,d,a,y,rings:roofs[i].rings,c:Math.cos(a),s:Math.sin(a)}));
@@ -74,6 +77,21 @@ export function terrain(deltas,horizon,water,canopy,features,prepare){
       const j=(z-1)/2*3000+(x-1)/2;
       const snow=h.y+.65-.48*Math.hypot(v,.7);
       dem[j]+=Math.round(fade*Math.max(0,10*snow-dem[j]));
+    }
+  }
+  // Preserve the original grid for the precomputed lighting and forest layers.
+  // Border deltas form one continuous stream, north, south, west, east.
+  if(border){
+    if(border.length!==3250000)throw Error('Invalid terrain border');
+    expanded=new Int16Array(3500*3500);
+    for(let i=1;i<border.length;i++)border[i]+=border[i-1];
+    expanded.set(border.subarray(0,875000));
+    expanded.set(border.subarray(875000,1750000),3250*3500);
+    for(let j=0;j<3000;j++){
+      const row=(j+250)*3500,w=1750000+j*250,e=w+750000;
+      expanded.set(border.subarray(w,w+250),row);
+      expanded.set(dem.subarray(j*3000,j*3000+3000),row+250);
+      expanded.set(border.subarray(e,e+250),row+3250);
     }
   }
   const c=Math.SQRT1_2;
@@ -138,7 +156,7 @@ export function terrain(deltas,horizon,water,canopy,features,prepare){
   // All water cells are solid in winter. Retain the mask for
   // shading, tree exclusion and firmer contact underfoot.
   const sweep=collider(huts,poles,trees,null,height,hutsAt);
-  const land={chairs,wallBases,streets,packed:(x,z)=>lake(x,z)?1:packedAt(groom,x,z),height,far,horizon,slope,lake,trees,scatter,canopy,obstacle,buildings,lifts,roofs,groom,dem,water,sweep};
+  const land={expanded,chairs,wallBases,streets,packed:(x,z)=>lake(x,z)?1:packedAt(groom,x,z),height,far,horizon,slope,lake,trees,scatter,canopy,obstacle,buildings,lifts,roofs,groom,dem,water,sweep};
   land.planachaux=buildings[roofs.findIndex(r=>r.id===274573448)];
   if(features.woodland50)land.woodland50=features.woodland50;
   prepare?.(land);

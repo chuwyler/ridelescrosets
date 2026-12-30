@@ -86,15 +86,15 @@ export function snowContact(land,surface){
       `+shader.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         vec3 p=trailPoint;
-        vec4 tex=texture2D(field,p.xz/6000.);
+        vec4 tex=texture2D(field,(p.xz+500.)/7000.);
         vec2 g=(tex.rg*255.-128.)/34.;
         vec3 up=normalize(vec3(-g.x,1.,-g.y));
-        float run=smoothstep(${feather[0]},${feather[1]},max(texture2D(groom,${pisteGrid.uv}).r,texture2D(lakeMask,p.xz/6000.).g));
+        float run=smoothstep(${feather[0]},${feather[1]},max(texture2D(groom,${pisteGrid.uv}).r,texture2D(lakeMask,(p.xz+500.)/7000.).g));
         ${snowGrain}
         drift*=1.12-.98*run;
         fleck*=1.06-.78*run;
         ${rockCover}
-        float wet=texture2D(lakeMask,p.xz/6000.).r;
+        float wet=texture2D(lakeMask,(p.xz+500.)/7000.).r;
         float bare=max(wet,rock*(1.-run));
         if(bare>=.45)discard;
         diffuseColor.a*=1.-smoothstep(.12,.45,bare);

@@ -37,7 +37,46 @@ const arrays=['height','horizon','water','trees'].map((key,i)=>{
   const bytes=gunzipSync(readFileSync(pack.layers[key].path));
   return i<2?new Int16Array(bytes.buffer,bytes.byteOffset,bytes.length/2):bytes;
 });
-const land=terrain(...arrays,features,world=>forestFill(world,settings.forestFill));
+const land=terrain(...arrays,features,world=>forestFill(world,settings.forestFill),new Int16Array(Uint8Array.from(gunzipSync(readFileSync('src/world/border.gz'))).buffer));
+{
+  const {createHash}=await import('node:crypto');
+  const hash=data=>createHash('sha256').update(data).digest('hex');
+  // Golden values captured from the 6 km release 1c45af1, before adding the border.
+  if(hash(land.dem)!=='933be4526719eabf388896f8e4ddcf7223b198a083b9c49d7d193bb3f171fd19')throw Error('Original shaped heights changed');
+  const objects=[mountain.starts,land.lifts,land.roofs,land.trees.map(t=>t&&[t.x,t.z,t.h])];
+  if(hash(JSON.stringify(objects))!=='6afa01bf83c925a11d06fecb563a05238b5fc431d32835194fd24161d2f28f85')throw Error('Start, lift, roof or tree changed');
+  const grid=land.expanded;
+  if(grid.length!==3500**2)throw Error('Unexpected terrain size');
+  let seam=0,join=0;
+  for(let j=0;j<3500;j++)for(let i=0;i<3500;i++){
+    const k=j*3500+i,y=grid[k];
+    if(y<5000||y>30000)throw Error('Invalid terrain at '+k);
+    if(i>=250&&i<3250&&j>=250&&j<3250&&y!==land.dem[(j-250)*3000+i-250])throw Error('Core moved at '+k);
+    if((i===250||i===3250)&&j>=250&&j<3250)join=Math.max(join,Math.abs(y-grid[k-1]));
+    if((j===250||j===3250)&&i>=250&&i<3250)join=Math.max(join,Math.abs(y-grid[k-3500]));
+    if(i&&(i<=250||i>=3250||j<250||j>=3250))seam=Math.max(seam,Math.abs(y-grid[k-1]));
+    if(j&&(j<=250||j>=3250||i<250||i>=3250))seam=Math.max(seam,Math.abs(y-grid[k-3500]));
+  }
+  // The core has real cliff faces with up to 22 m relief between adjacent cells.
+  if(join>48||seam>140)throw Error('Unexpected border discontinuity');
+  console.log('Largest step across old boundary (dm)',join);
+  const {move}=await import('../src/physics/physics.js');
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const s=start(land,{x:3000+2999*dx,z:3000+2999*dz,heading:0});
+    s.air=4000;
+    move(land,full,s,500*dx,500*dz,5000,true);
+    if(s.end||!Number.isFinite(s.y))throw Error('Old boundary blocked');
+    move(land,full,s,10*dx,10*dz,5000,true);
+    if(s.end!=='Area boundary'||s.x!==3000+3500*dx||s.z!==3000+3500*dz)throw Error('New boundary missed');
+  }
+  const copy={expanded:grid.slice(),packed:()=>0},works=snowWorks(copy);
+  for(const x of [-250,6250])for(const z of [-250,6250]){
+    const cat={x,z,heading:0,advance:8,blade:true};
+    works.stamp(cat);
+    if(!copy.packed(x,z)||!cat.pile.length)throw Error('Border grooming failed');
+    for(const [k,n] of cat.pile)if(copy.expanded[k]!==grid[k]+n||Math.abs(k%3500*2-499-x)>6||Math.abs(Math.floor(k/3500)*2-499-z+5)>6)throw Error('Misplaced heap');
+  }
+}
 {
   const {shapeMur,mogulScale}=await import('../src/world/mur-suisse.js');
   const bumps=new Int16Array(land.dem.length);
@@ -158,7 +197,7 @@ for(const d of mountain.starts.slice(0,5)){
   console.log(d.name,'Ratrac',cat.travel.toFixed(1),cat.load,cat.pile?.length);
   if(!(cat.travel>8&&cat.blade&&cat.pile?.length))throw Error('Blade loading');
   const [index,n]=cat.pile.reduce((a,b)=>a[1]>b[1]?a:b);
-  const x=index%3000*2+1,z=Math.floor(index/3000)*2+1,y=land.height(x,z);
+  const x=index%3500*2-499,z=Math.floor(index/3500)*2-499,y=land.height(x,z);
   drive(true);
   for(let i=0;i<180;i++)drive(false);
   const rider=start(land,{x,z,heading:0});
@@ -208,5 +247,12 @@ for(const sport of ['sled','ratrac']){
     for(let i=0;i<30;i++)walk(land,full,driver,{turn:0,tuck:true},1/120);
     if(!Number.isFinite(driver.y)||driver.parked.x!==d.x)throw Error('Parking');
     if(typeof toggleVehicle(land,{...vehicle,v:12})!=='string')throw Error('Moving exit');
+  }
+}
+for(const d of [...mountain.starts.slice(0,5),{x:-240,z:3400,heading:149}]){
+  for(const [init,advance] of [[startFlight,stepFlight],[startSpeed,stepSpeed]]){
+    const s=init(land,{...d,heading:d.heading*rad});
+    for(let i=0;i<240;i++)advance(land,full,s,{turn:0,tuck:true},1/120);
+    if(!Number.isFinite(s.y+s.air+s.v)||!(s.travel>0))throw Error('Wing launch failed at '+d.x);
   }
 }

@@ -13,11 +13,11 @@ export const el=id=>document.getElementById(id);
 const ll=([x,z])=>[-z,x];
 const bounds=([l,t,r,b])=>[[-b,l],[-t,r]];
 export const bearing=a=>String((Math.round(a/rad)%360+360)%360).padStart(3,'0')+'°';
-export function relief({dem,canopy,water,roofs}){
+export function relief({expanded:dem,canopy,water,roofs}){
   const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=1500;
-  // Shade 100 rows at a time so the paper map needs 600 kB of scratch pixels.
-  const ctx=canvas.getContext('2d'),rows=100,image=ctx.createImageData(1500,rows);
+  canvas.width=canvas.height=1750;
+  // Shade 70 rows at a time so the paper map needs 490 kB of scratch pixels.
+  const ctx=canvas.getContext('2d'),rows=70,image=ctx.createImageData(1750,rows);
   let low=Infinity,high=-Infinity;
   for(let i=0;i<dem.length;i+=7){low=Math.min(low,dem[i]);high=Math.max(high,dem[i])}
   const range=Math.max(1,high-low);
@@ -45,28 +45,30 @@ export function relief({dem,canopy,water,roofs}){
   const min=dem instanceof Int16Array?-32768:0;
   for(let i=0;i<levels.length;i++)levels[i]=clamp((i+min-low)/range,0,1)*.83;
   for(let i=0;i<lines.length;i++)lines[i]=.055*Math.max(0,1-Math.min(i,1000-i)/25);
-  for(let top=0;top<1500;top+=rows){
-    for(let y=top;y<top+rows;y++)for(let x=0;x<1500;x++){
-      const i=6000*y+x*2+3001,j=4*((y-top)*1500+x),a=dem[i];
+  for(let top=0;top<1750;top+=rows){
+    for(let y=top;y<top+rows;y++)for(let x=0;x<1750;x++){
+      const i=7000*y+x*2+3501,j=4*((y-top)*1750+x),a=dem[i];
       // Shade at landform scale. Keep edge samples inside the DEM.
-      const sx=Math.min(48,2*x+1,2998-2*x),sz=Math.min(48,2*y+1,2998-2*y);
-      const k=Math.min(sx,12),l=Math.min(sz,12)*3000,r=sz*3000;
+      const sx=Math.min(48,2*x+1,3498-2*x),sz=Math.min(48,2*y+1,3498-2*y);
+      const k=Math.min(sx,12),l=Math.min(sz,12)*3500,r=sz*3500;
       const dx=sx?(.32*(dem[i+k]-dem[i-k])/k+.68*(dem[i+sx]-dem[i-sx])/sx)/40:0;
-      const dz=sz?(.32*(dem[i+l]-dem[i-l])/(l/3000)+.68*(dem[i+r]-dem[i-r])/sz)/40:0;
+      const dz=sz?(.32*(dem[i+l]-dem[i-l])/(l/3500)+.68*(dem[i+r]-dem[i-r])/sz)/40:0;
       const shade=(.60+.86*dx+.60*dz)/Math.sqrt(1+1.65*(dx*dx+dz*dz));
       const ridge=clamp((4*a-dem[i+sx]-dem[i-sx]-dem[i+r]-dem[i-r])/1100,-.6,.6);
-      const woods=cover[Math.floor(y*2/3)*1000+Math.floor(x*2/3)]/255;
+      const core=x>=125&&x<1625&&y>=125&&y<1625;
+      const w=6000*(y-125)+(x-125)*2+3001;
+      const woods=core?cover[Math.floor((y-125)*2/3)*1000+Math.floor((x-125)*2/3)]/255:0;
       const light=clamp((shade-.60)*.52+levels[a-min]+.21+ridge*.29-lines[Math.abs(a)%1000],-.35,1);
-      const shore=water[i]&&(!water[i-18000]||!water[i+18000]||!water[i-6]||!water[i+6]);
-      image.data[j]=water[i]?(shore?198:55):120+139*light-woods*48;
-      image.data[j+1]=water[i]?(shore?242:158):169+88*light-woods*36;
-      image.data[j+2]=water[i]?(shore?255:200):210+45*light-woods*44;
+      const wet=core&&water[w],shore=wet&&(!water[w-18000]||!water[w+18000]||!water[w-6]||!water[w+6]);
+      image.data[j]=wet?(shore?198:55):120+139*light-woods*48;
+      image.data[j+1]=wet?(shore?242:158):169+88*light-woods*36;
+      image.data[j+2]=wet?(shore?255:200):210+45*light-woods*44;
       image.data[j+3]=255;
     }
     ctx.putImageData(image,0,top);
   }
   ctx.fillStyle='#667c91';
-  ctx.setTransform(.25,0,0,.25,0,0);
+  ctx.setTransform(.25,0,0,.25,125,125);
   roadsOnMap(ctx);
   for(const {rings} of roofs)for(const ring of rings){
     ctx.beginPath();for(const [x,z] of ring)ctx.lineTo(x,z);ctx.closePath();ctx.fill();
@@ -87,16 +89,17 @@ export function miniPistes(canvas,{lifts,water}){
     tint[g*3+2]=45+85*level;
   }
   tint.set([40,128,164],768);
-  for(let y=0,i=0;y<1500;y++){
-    for(let w=y*6000+3001,end=w+3000;w<end;w+=2,i+=4){
-      const offset=water[w]?768:pixels[i+1]*3;
+  for(let y=0,i=0;y<1750;y++){
+    for(let x=0;x<1750;x++,i+=4){
+      const w=6000*(y-125)+(x-125)*2+3001;
+      const offset=x>=125&&x<1625&&y>=125&&y<1625&&water[w]?768:pixels[i+1]*3;
       pixels[i]=tint[offset];
       pixels[i+1]=tint[offset+1];
       pixels[i+2]=tint[offset+2];
     }
   }
   ctx.putImageData(image,0,0);
-  ctx.setTransform(.25,0,0,.25,0,0);
+  ctx.setTransform(.25,0,0,.25,125,125);
   ctx.lineJoin='round';ctx.lineCap='round';
   const path=points=>{
     ctx.beginPath();
@@ -469,7 +472,7 @@ function makeMountain(world){
     for(let j=top,k=0;j<end;j++){
       const z=north+step*j,canopyRow=Math.floor(z/6)*1000,waterRow=(z>>1)*3000
       for(let i=0;i<ci.length;i++){
-        pixels[k++]=palette[world.water[waterRow+wi[i]]?256:world.canopy[canopyRow+ci[i]]]
+        pixels[k++]=palette[z<0||z>=6000||wi[i]>=3000?0:world.water[waterRow+wi[i]]?256:world.canopy[canopyRow+ci[i]]]
       }
     }
     pen.putImageData(image,0,top)
