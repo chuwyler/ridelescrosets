@@ -10,11 +10,10 @@ export function makeWalker(mount,shadow,sun,land,gear){
   const v=(...args)=>new T.Vector3(...args);
   const board=gear==='board'?group(root):null;
   if(board){
-    board.rotation.y=Math.PI/2;
     snowboardHardware(board,mesh,group,shadow);
   }
   const sides=[-1,1].map(d=>{
-    const l=limbs(d),boot=board?new T.Object3D():box(root,0x17212a,0,0,0,.17,.16,.31,.045);
+    const l=limbs(d),boot=board?null:box(root,0x17212a,0,0,0,.17,.16,.31,.045);
     if(gear==='ski'){
       box(boot,0x17283b,0,-.086,0,.12,.035,1.71);
       box(boot,0xff8400,0,-.055,-.86,.12,.04,.18).rotation.x=.32;
@@ -26,7 +25,7 @@ export function makeWalker(mount,shadow,sun,land,gear){
       const z=d*.29*stride*Math.sin(phase),x=d*.15;
       const c=Math.cos(s.heading),a=Math.sin(s.heading);
       const y=gear||s.cab||s.transfer?0:land.height(s.x+x*c-z*a,s.z+x*a+z*c)-s.y;
-      boot.position.set(x,.09+y+.14*stride*Math.max(0,d*Math.cos(phase)),z-.05);
+      boot?.position.set(x,.09+y+.14*stride*Math.max(0,d*Math.cos(phase)),z-.05);
       if(s.transfer){
         const {progress:t,side,cat}=s.transfer;
         const ease=(a,b)=>T.MathUtils.smoothstep(t,a,b);
@@ -41,13 +40,13 @@ export function makeWalker(mount,shadow,sun,land,gear){
           boot.position.y+=far?.62*Math.sin(Math.PI*f):.09*Math.sin(Math.PI*ease(.46,.68));
         }
       }
-      if(gear)boot.position.set(d*(board?.282:.16),.115,-.05-.42*s.seated);
+      if(gear&&!board)boot.position.set(d*.16,.115,-.05-.42*s.seated);
       const hip=body.position.clone().add(v(.115*d,0,0));
-      const ankle=boot.position.clone().add(v(0,.04,.05));
+      const ankle=board?board.position.clone().add(v(0,.157,d*.282)):boot.position.clone().add(v(0,.04,.05));
       l.knee.position.lerpVectors(ankle,hip,.5).z-=.105+.07*w;
       align(l.shin,ankle,l.knee.position);align(l.thigh,l.knee.position,hip);
       if(gear){
-        l.knee.position.z=-.15-.29*s.seated;
+        l.knee.position.z=-.15-.29*s.seated+(board?d*.14:0);
         l.knee.position.y=.5+.11*s.seated;
         align(l.shin,ankle,l.knee.position);align(l.thigh,l.knee.position,hip);
       }
@@ -82,7 +81,7 @@ export function makeWalker(mount,shadow,sun,land,gear){
     }
     if(gear){
       body.position.y=.91-.285*s.seated;
-      if(board)board.position.set(0,.005,-.05-.42*s.seated);
+      if(board)board.position.set(-.18*s.seated,.005,-.36*s.seated);
     }
     head.rotation.x=.12*w*Math.sin(t);
     for(const update of sides)update(s,w,t,stride,phase);
