@@ -411,7 +411,10 @@ async function init(){
       }else if(sport==='speed')stepSpeed(land,area,s,input,1/120);
       else stepRun(land,area,s,input,1/120);
       const impact=s.objectHits!==hits||['Tree','Building','Lift tower','Lift cable','Wing contact'].includes(s.end);
-      if(impact)fx.shout('ouch');
+      if(impact){
+        fx.shout('ouch');
+        if(s.end==='Tree'||(s.objectHits!==hits&&s.lastHit==='Tree'))fx.shout('rustle');
+      }
       const grounded=!s.air&&!s.fall&&!s.end&&!s.tumble&&!s.launched;
       const pace=s.walk?Math.abs(s.walk.speed||0):s.v;
       if(grounded&&pace>1.65)s.sipReady=true;

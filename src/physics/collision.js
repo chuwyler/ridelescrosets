@@ -94,6 +94,8 @@ export function collider(huts,poles,trees,lake,height,hutsAt=hutIndex(huts)){
       const b=slab(u*h.s+v*h.c,dx*h.s+dz*h.c,h.d/2+.5);
       const enter=max(a[0],b[0],0),exit=min(a[1],b[1],1);
       if(enter>exit)continue;
+      // Keep the exposed gables solid but allow crossing the snow banks.
+      if(h.drift&&abs((u+dx*enter)*h.c-(v+dz*enter)*h.s)<h.w/2-2)continue;
       if(!h.rings){consider('Building',enter,exit,h.top);continue}
       // A downward flight may enter the building volume after it has
       // already crossed a wall. Start testing at roof altitude.

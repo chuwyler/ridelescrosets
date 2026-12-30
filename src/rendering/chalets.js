@@ -751,7 +751,7 @@ export function chalets(scene,land,sky,light,terrain){
   // The source contains roof triangles, not surveyed façades. Preserve
   // ridges and valleys and build a vertical envelope at their outer edges.
   for(const [id,{faces,rings}] of land.roofs.entries()){
-    const [x,z,w,d]=land.buildings[id],h=land.height(x,z);
+    const [x,z,w,d]=land.buildings[id],h=land.wallBases?.get(id)??land.height(x,z);
     const start=indices.length,first=snow.length/3;
     const station=sites.has(id);
     // Station bays have no domestic windows. Encode both terminals
@@ -776,7 +776,7 @@ export function chalets(scene,land,sky,light,terrain){
       for(const [u,v,y] of face)snow.push(u,y,v);
       const [[a,b],[u,v],[l,r]]=face;
       const area=Math.abs((u-a)*(r-b)-(v-b)*(l-a));
-      if(!station&&area>best&&area>9&&!shed){
+      if(!land.wallBases?.has(id)&&!station&&area>best&&area>9&&!shed){
         best=area;chimney=face[0].map((p,j)=>(p+face[1][j]+face[2][j])/3);
       }
       for(let j=0;j<3;j++){

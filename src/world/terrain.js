@@ -56,6 +56,22 @@ export function terrain(deltas,horizon,water,canopy,features,prepare){
   const {buildings,lifts,roofs}=features;
   const groom=pisteField();
   const huts=buildings.map(([x,z,w,d,a,y],i)=>({x,z,w,d,a,y,rings:roofs[i].rings,c:Math.cos(a),s:Math.sin(a)}));
+  // LV95 2553779, 1113549. Preserve the original wall bases and
+  // let the snow follow each surveyed 0.48-pitch roof out into the field.
+  const wallBases=new Map();
+  for(const [i,h] of huts.entries()){
+    if(![274467268,274467274].includes(roofs[i].id))continue;
+    h.drift=true;
+    wallBases.set(i,height(h.x,h.z));
+    for(let x=2741;x<=2835;x+=2)for(let z=4413;z<=4495;z+=2){
+      const u=Math.abs((x-h.x)*h.c-(z-h.z)*h.s);
+      const v=Math.abs((x-h.x)*h.s+(z-h.z)*h.c);
+      const fade=clamp((h.w/2+.5-u)/3,0,1);
+      const j=(z-1)/2*3000+(x-1)/2;
+      const snow=h.y+.65-.48*Math.hypot(v,.7);
+      dem[j]+=Math.round(fade*Math.max(0,10*snow-dem[j]));
+    }
+  }
   const c=Math.SQRT1_2;
   for(const [offset,d,y] of [[0,12,1838],[9,6,1829.6]]){
     const x=2348-offset*c,z=3818+offset*c;
@@ -66,6 +82,7 @@ export function terrain(deltas,horizon,water,canopy,features,prepare){
   function building(x,z,clearance=false){
     return hutsAt(x,z).some(b=>{
       const u=x-b.x,v=z-b.z;
+      if(b.drift&&!clearance&&Math.abs(u*b.c-v*b.s)<b.w/2-2)return false;
       return Math.abs(u*b.c-v*b.s)<b.w/2+.5&&Math.abs(u*b.s+v*b.c)<b.d/2+.5&&(clearance||contains(b.rings,x,z,.5));
     });
   }
@@ -117,7 +134,7 @@ export function terrain(deltas,horizon,water,canopy,features,prepare){
   // All water cells are solid in winter. Retain the mask for
   // shading, tree exclusion and firmer contact underfoot.
   const sweep=collider(huts,poles,trees,null,height,hutsAt);
-  const land={streets,packed:(x,z)=>lake(x,z)?1:packedAt(groom,x,z),height,far,horizon,slope,lake,trees,scatter,canopy,obstacle,buildings,lifts,roofs,groom,dem,water,sweep};
+  const land={wallBases,streets,packed:(x,z)=>lake(x,z)?1:packedAt(groom,x,z),height,far,horizon,slope,lake,trees,scatter,canopy,obstacle,buildings,lifts,roofs,groom,dem,water,sweep};
   if(features.woodland50)land.woodland50=features.woodland50;
   prepare?.(land);
   // Remove the spruce rooted in the southeast terrace of Cabane de Planachaux.
