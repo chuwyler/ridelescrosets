@@ -774,6 +774,7 @@ export function chalets(scene,land,sky,light,terrain){
   const cabin=land.roofs.findIndex(r=>r.id===274573448);
   chaudron(scene);
   const replacements=landmarks(scene,land);
+  for(const [i,r] of land.roofs.entries())if([256405742,274223588].includes(r.id))replacements.add(land.buildings[i][0]);
   if(cabin>=0)planachaux(scene,...land.buildings[cabin].slice(0,2));
   const sites=stationSites(land),strip=glassField(land,sites);
   for(const site of sites.values()){

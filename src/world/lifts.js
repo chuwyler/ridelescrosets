@@ -1,3 +1,4 @@
+import {cable,length} from './tram.js';
 import {coatedMetal} from '../rendering/prop-shade.js';
 import {castStructure} from '../rendering/structure-shadows.js';
 import * as T from 'three';
@@ -66,6 +67,17 @@ function model(){
 export function liftLayout(land){
   const stations=[],lines=[];
   for(const lift of land.lifts){
+    if(lift.id===8216335){
+      for(const lane of [-1,1])for(const offset of [-.32,.32]){
+        let last;
+        for(let d=0;d<=length;d+=5){
+          const {x,y,z}=cable(d,lane),point=new T.Vector3(x,y,z+offset);
+          if(last)lines.push(last,point);
+          last=point;
+        }
+      }
+      continue;
+    }
     const row=supports(land,lift.points);
     if(lift.chair){
       stations.push(...row.slice(1,-1));

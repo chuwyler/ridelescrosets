@@ -1,3 +1,4 @@
+import {spans} from './tram.js';
 import {shapeMur} from "./mur-suisse.js";
 import {chairTerrain} from "./chairs.js";
 import {tows} from "./ripaille.js";
@@ -121,7 +122,10 @@ export function terrain(deltas,horizon,water,canopy,features,prepare,border){
       trees[i]={x,z,h:size,y:height(x,z)};
     }
   }
-  const poles=lifts.flatMap(l=>l.chair?l.points.slice(1,-1):l.points).concat(tows.flatMap(l=>l.towers.map(([x,z])=>[x,z,5.6])));
+  // Retain the original scatter exclusions so the seeded forest stays identical.
+  const scatterPoles=lifts.flatMap(l=>l.chair?l.points.slice(1,-1):l.points).concat(tows.flatMap(l=>l.towers));
+  const poles=lifts.flatMap(l=>l.id===8216335?
+    spans.slice(1,3).map(([x,y,z])=>[x,z,y-height(x,z)]):l.chair?l.points.slice(1,-1):l.points).concat(tows.flatMap(l=>l.towers.map(([x,z])=>[x,z,5.6])));
   // The original 12 m sample may miss a stand in the other three 6 m
   // cells. Only fill such gaps where several neighbouring canopy samples
   // agree. Keep the original stream and every established stem unchanged.
@@ -136,7 +140,7 @@ export function terrain(deltas,horizon,water,canopy,features,prepare,border){
     const peak=h===nw?k:h===ne?k+1:h===sw?k+1000:k+1001;
     if(support<2||h<6)continue;
     const x=6*(peak%1000)+2+random()*2,z=6*Math.floor(peak/1000)+2+random()*2;
-    if(lake(x,z)||building(x,z,true)||poles.some(([a,b])=>(a-x)**2+(b-z)**2<4))continue;
+    if(lake(x,z)||building(x,z,true)||scatterPoles.some(([a,b])=>(a-x)**2+(b-z)**2<4))continue;
     const size=Math.min(32,h*1.15+random()*4);
     trees[i]={x,z,h:size,y:height(x,z),infill:true};
   }
@@ -155,6 +159,10 @@ export function terrain(deltas,horizon,water,canopy,features,prepare,border){
   }
   // All water cells are solid in winter. Retain the mask for
   // shading, tree exclusion and firmer contact underfoot.
+  // Keep the surveyed line on maps but use only real supports for contact.
+  for(const lift of lifts)if(lift.id===8216335)Object.defineProperty(lift,'supports',{
+    value:spans.slice(1,3).map(([x,y,z])=>[x,z,y-height(x,z)]),configurable:true
+  });
   const sweep=collider(huts,poles,trees,null,height,hutsAt);
   const land={expanded,chairs,wallBases,streets,packed:(x,z)=>lake(x,z)?1:packedAt(groom,x,z),height,far,horizon,slope,lake,trees,scatter,canopy,obstacle,buildings,lifts,roofs,groom,dem,water,sweep};
   land.planachaux=buildings[roofs.findIndex(r=>r.id===274573448)];

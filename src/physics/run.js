@@ -62,7 +62,7 @@ function fall(land,area,s){
   // In a cluster, a straight rebound can carry the ski tails through
   // the next footing. Deflect toward the open side of the struck post.
   if(s.end==='Lift tower'){
-    const poles=(land.lifts??[]).flatMap(l=>l.points);
+    const poles=(land.lifts??[]).flatMap(l=>l.supports??l.points);
     const distance=([a,b])=>Math.hypot(a-u,b-v);
     const struck=poles.find(p=>distance(p)<.721);
     if(struck&&poles.some(p=>p!==struck&&distance(p)<4)){

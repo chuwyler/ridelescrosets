@@ -54,7 +54,7 @@ export function wallContact(roofs,lifts=[]){
   // The concrete foot of a lift tower is a tapered twelve-sided tube
   // about 63 cm in radius at the snow line. Keep its falloff narrower
   // than a long wall so isolated posts do not acquire a broad halo.
-  const feet=lifts.flatMap(lift=>lift.points.map(([x,z],i,points)=>{
+  const feet=lifts.flatMap(lift=>(lift.supports??lift.points).map(([x,z],i,points)=>{
     const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
     const yaw=Math.atan2(b[0]-a[0],b[1]-a[1]);
     return Array.from({length:12},(_,j)=>{

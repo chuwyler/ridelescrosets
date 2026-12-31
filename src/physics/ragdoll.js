@@ -17,7 +17,7 @@ function surroundings(land,x,z){
       if(t)add(t.x,t.z,rootRadius*t.h,t.y+t.h);
     }
   }
-  for(const lift of land.lifts??[])for(const [a,b] of lift.points)add(a,b,.66,land.height(a,b)+11.25);
+  for(const lift of land.lifts??[])for(const [a,b] of lift.supports??lift.points)add(a,b,.66,land.height(a,b)+11.25);
   for(const [index,roof] of (land.roofs??[]).entries()){
     const bounds=land.buildings?.[index];
     if(bounds&&Math.hypot(bounds[0]-x,bounds[1]-z)>10+Math.hypot(bounds[2],bounds[3]))continue;

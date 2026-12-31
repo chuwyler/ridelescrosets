@@ -5,7 +5,7 @@ import * as T from 'three'
 // hold one tree and up to three shrubs.
 export function baseSnow(scene,land,terrain){
  // The concrete footing tapers from 66 to 61 cm radius at snow level.
- const towers=land.lifts.flatMap(l=>l.points.map(([x,z])=>({x,z,footing:true})))
+ const towers=land.lifts.flatMap(l=>(l.supports??l.points).map(([x,z])=>({x,z,footing:true})))
  // Only scan the surrounding three marker cells. A 60 m cell
  // covers the 59 m geometry search radius including its travel margin.
  const markers=new Map()

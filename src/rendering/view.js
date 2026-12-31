@@ -1,3 +1,4 @@
+import {tramScene} from './tram.js';
 import {chairScene} from "./chairs.js";
 import {surfaceLifts} from "./ripaille.js";
 import {makeWalker} from '../athletes/walker.js';
@@ -91,7 +92,7 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
   light.position.copy(sun);
   const fill=new T.HemisphereLight(0xeff4ff,0xb0bcdd,2.1);
   scene.add(light,fill);
-  const updateChairs=chairScene(scene,land);
+  const updateChairs=chairScene(scene,land),updateTram=tramScene(scene,land);
   const updateTows=surfaceLifts(scene,land);
   // Start linking the shared terrain program while building the scenery.
   // Compile a single tile with the lights used by the main pass.
@@ -407,9 +408,9 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
       camera.clearViewOffset();camera.aspect=width/height;
     }
     const state=s;
-    updateTows(s);updateChairs(s);
+    updateTows(s);updateChairs(s);updateTram(s);
     scene.userData.windowGuest?.(s,preview);
-    if(!s.chair&&!s.transfer)s=equipmentPose(land,state);
+    if(!s.tram&&!s.chair&&!s.transfer)s=equipmentPose(land,state);
     const {x,z,y,air,heading}=s;
     setTime(s.hour,s.date);
     if(parkedModel&&!s.parked){scene.remove(parkedModel);parkedModel=null}
@@ -513,8 +514,17 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
       camera.position.set(cx,Math.max(land.height(cx,cz)+1.5,alt+2.15),cz);
       camera.lookAt(x,alt+.87+.36*liftView,z);
     }
-    if(!preview&&!s.transfer&&!s.chair)clearCamera(s,dt);
-    if(!preview&&!s.chair)frameRider(camera,s,pose,land,opt);
+    if(s.tram){
+      // Look through the open portal near each dock, out over the valley in transit.
+      const lane=s.tram.lane,near=x>5100?1:x<3290?-1:0;
+      const fade=1-T.MathUtils.smoothstep(Math.min(5172-x,x-3217),14,68);
+      const cx=x+(1-fade)*(s.tram.up?10:-10)-near*fade*31;
+      const cz=z+lane*(13-16.1*fade);
+      camera.position.set(cx,Math.max(land.height(cx,cz)+2,y+air+5+1.1*fade),cz);
+      camera.lookAt(x,y+air+2+2*fade,z-lane*4.6*fade);
+    }
+    if(!preview&&!s.tram&&!s.transfer&&!s.chair)clearCamera(s,dt);
+    if(!preview&&!s.tram&&!s.chair)frameRider(camera,s,pose,land,opt);
 
     branches.update(x,y,z,sky.sun.value,opt.treeShadows,s.sport==='flight'||s.sport==='speed',shrubs,camera.position,opt.shrubDensity);
     const reach=branches.uniforms.firReach.value;

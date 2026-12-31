@@ -1,3 +1,4 @@
+import {boardTram,stepTram,platform} from '../world/tram.js';
 import {boardChair,stepChair} from "../world/chairs.js";
 import {pickup,hook,unhook,stepTow} from "../world/ripaille.js";
 import flagArt from './flag.js';
@@ -133,7 +134,7 @@ async function init(){
   let captionTimer,trick=false;
   const held=new Set(),button=el('spin');
   function spin(angle){
-    if(mode==='ski'&&!s.chair&&!s.tow&&!s.fall&&!s.air&&(sport==='ski'||sport==='board'))trick=angle;
+    if(mode==='ski'&&!s.tram&&!s.chair&&!s.tow&&!s.fall&&!s.air&&(sport==='ski'||sport==='board'))trick=angle;
   }
   button.onpointerdown=e=>{
     if(e.button!==0)return;
@@ -145,6 +146,8 @@ async function init(){
   el('halfSpin').onclick=()=>spin(180);
   function park(){
     if(mode==="ski"&&!race?.active&&(sport==="ski"||sport==="board")){
+      if(s.tram){s.tram.speed=s.tram.speed===1?10:1;hud();return}
+      if(boardTram(land,s)){trick=false;fx.stopGulp();release();hud();return}
       const line=pickup(s);
       if(s.tow)unhook(s);else if(line)hook(s,line);else return;
       trick=false;release();hud();return;
@@ -188,7 +191,9 @@ async function init(){
     const state=sport==='flight'?startFlight(land,drop):sport==='speed'?startSpeed(land,drop):start(land,drop);
     const day=defaultDate;
     if(sport==='flight'||sport==='speed')state.wind=alpineAir(hour.valueAsNumber,day);
-    return Object.assign(state,{sport,jacket,hour:hour.valueAsNumber,date:day});
+    Object.assign(state,{sport,jacket,hour:hour.valueAsNumber,date:day});
+    if(drop.tram)boardTram(land,state);
+    return state;
   }
   let waiting=false,flying=false;
   function setControls(walking=false,announce=true){
@@ -315,13 +320,19 @@ async function init(){
   }
   function hud(){
     if(sport==="ski"||sport==="board"){
-      el("altitude").hidden=!s.chair;
+      el('halfSpin').hidden=el('spin').hidden=!!s.tram;
+      el("altitude").hidden=!s.chair&&!s.tram;
+      if(s.tram){
+        const t=Math.ceil(s.tram.remaining);
+        reading('altitude',(s.tram.up?'Croix de Culet':'Champéry')+' · '+Math.round(s.y+s.air)+' m · '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
+      }
       if(s.chair)reading("altitude",land.chairs[s.chair.id].name+" · "+(s.t<s.chair.start?"Next chair in "+Math.ceil(s.chair.start-s.t)+" s":Math.round(s.y+s.air)+" m ASL"));
     }
     if(sport==="ski"||sport==="board"){
       const line=pickup(s),button=el("park");
-      button.hidden=!!race?.active||!(line||s.tow);
-      if(!button.hidden){reading("park",s.tow?"Let go · E":line.type+" · E");button.title=button.textContent}
+      const stop=platform(s);
+      button.hidden=!!race?.active||!(line||s.tow||s.tram||stop);
+      if(!button.hidden){reading("park",s.tram?(s.tram.speed===1?'10× · E':'1× · E'):stop?(stop==='up'?'Ride up · E':'Ride down · E'):s.tow?"Let go · E":line.type+" · E");button.title=button.textContent}
     }
     if(sport==='flight')reading('altitude',Math.round(s.y+s.air)+' m ASL');
     if(s.walk){
@@ -452,6 +463,7 @@ async function init(){
         if(next!==s){s=next;release();setControls();return false}
         return true;
       }
+      if(s.tram){stepTram(land,s,1/120);return true}
       if(!race?.active&&boardChair(land,s)){trick=false;fx.stopGulp();release()}
       if(s.chair){stepChair(land,s,1/120);return true}
       if(s.tow)stepTow(land,s,1/120);

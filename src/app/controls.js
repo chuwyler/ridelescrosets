@@ -54,7 +54,7 @@ export function frameClock({steadyMotion=false}={}){
     // Display a position between the last two fixed ticks. Keep the
     // simulator authoritative for impacts, recovery, touchdown and score.
     present(s,land){
-      if(s.transfer||previous?.transfer||!previous||s.end||s.walk||s.fall||previous.fall)return s;
+      if(s.tram||previous?.tram||s.transfer||previous?.transfer||!previous||s.end||s.walk||s.fall||previous.fall)return s;
       const alpha=Math.min(1,(remaining+offset)/tick),pose={...s};
       for(const key of keys){
         const from=key==='boardLean'?previous.boardLean??previous.edge:previous[key];

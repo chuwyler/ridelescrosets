@@ -64,7 +64,7 @@ function postOffset(land,s,dx,dz){
       }
   }
   if(!f||f.kind==='Lift tower')
-    for(const lift of land.lifts??[])for(const [a,b] of lift.points)post(a,b,.66,true);
+    for(const lift of land.lifts??[])for(const [a,b] of lift.supports??lift.points)post(a,b,.66,true);
   if(!backSum&&!sideSum)return;
   if(backSum>0&&rearLimit<backSum)backSum+=smooth(backSum,0,.23)*(rearLimit-backSum);
   const scale=Math.min(1,1.135/Math.hypot(backSum,sideSum));

@@ -1,4 +1,5 @@
 import {tows} from "../world/ripaille.js";
+import {valley} from '../world/tram.js';
 import {mountain} from '../world/region.js';
 import {startHeading} from '../world/start-heading.js';
 import {roadsOnMap} from '../world/roads.js';
@@ -264,6 +265,8 @@ export function planner(land,canvas,launch){
         el('start').click();
       };
     }
+    el('tram').hidden=!['ski','board'].includes(sport);
+    el('tram').onclick=()=>{showMap(false);launch({...valley,heading:Math.PI/2,tram:true},full,sport)};
     el('pinName').textContent=(name||'Your start')+'\n'+elevation;placeLabels();
     const place=name==='Top lift'?'the top lift':name||elevation;
     el('start').textContent=(sport==='flight'?'Launch from ':'Ride from ')+place;

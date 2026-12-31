@@ -8,7 +8,7 @@ export function cameraClearance(land,camera){
   const walls=land.buildings.map(([x,z,w,d,,top],i)=>({
     x,z,r:Math.hypot(w,d)/2,top,rings:land.roofs[i].rings
   }));
-  const posts=land.lifts.flatMap(l=>l.points.map(([x,z])=>({x,z,top:land.height(x,z)+11.25})));
+  const posts=land.lifts.flatMap(l=>(l.supports??l.points).map(([x,z])=>({x,z,top:land.height(x,z)+11.25})));
   const right=new Vector3(),tilt=new Quaternion();
   let previous,shorten=0;
   return (s,dt)=>{

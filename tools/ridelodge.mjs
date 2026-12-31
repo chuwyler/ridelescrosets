@@ -256,3 +256,33 @@ for(const d of [...mountain.starts.slice(0,5),{x:-240,z:3400,heading:149}]){
     if(!Number.isFinite(s.y+s.air+s.v)||!(s.travel>0))throw Error('Wing launch failed at '+d.x);
   }
 }
+
+const {boardTram,stepTram,cabin,cable,length,half,valley,platform}=await import('../src/world/tram.js');
+for(const lane of [-1,1]){
+  for(let d=0;d<=length;d++){
+    const {x,y,z}=cable(d,lane);
+    for(const a of [-4,0,4])for(const b of [-1.75,1.75]){
+      if(!(y-8>land.height(x+a,z+b)))throw Error('Cable car hits terrain at '+x);
+    }
+  }
+  for(const t of land.trees)if(t&&t.x>=3217&&t.x<=5172){
+    const p=cable(5172-t.x,lane);
+    if(Math.abs(t.z-p.z)<4&&t.y+t.h>p.y-9)throw Error('Tree in cableway');
+  }
+}
+for(const sport of ['ski','board'])for(const speed of [1,10]){
+  const s={...start(land,valley),sport,t:speed===1?0:half+50};
+  for(const up of [true,false]){
+    if(!boardTram(land,s)||s.tram.up!==up||platform(s))throw Error('Boarding failed');
+    s.tram.speed=speed;
+    let ticks=0;
+    while(s.tram&&ticks++<38000){
+      stepTram(land,s,1/120);
+      if(!s.tram)break;
+      const t=s.t+s.tramOffset,p=cabin(t,s.tram.lane),q=cabin(t,-s.tram.lane);
+      if(Math.abs(p.d+q.d-length)>1e-6||Math.abs(s.y+s.air-p.y+7.9)>1e-6||s.x!==p.x||s.z!==p.z||!(s.air>0))throw Error('Tram synchronisation');
+    }
+    if(s.tram||s.sport!==sport||s.air||land.obstacle(s.x,s.z)||platform(s)!==(up?'down':'up'))throw Error('Tram exit');
+  }
+  console.log('Champéry round trip',sport,speed+'×');
+}
