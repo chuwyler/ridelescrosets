@@ -9,14 +9,14 @@ export function chairScene(scene,land){
   function batch(limit){
     const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),limit);
     mesh.count=0;mesh.frustumCulled=false;scene.add(mesh);
-    function box(color,x,y,z,w,h,d,tilt=0){
-      part.position.set(x,y,z);part.rotation.x=tilt;part.scale.set(w,h,d);part.updateMatrix();
+    function box(color,x,y,z,w,h,d,tilt=0,roll=0){
+      part.position.set(x,y,z);part.rotation.set(tilt,0,roll);part.scale.set(w,h,d);part.updateMatrix();
       mesh.setMatrixAt(mesh.count,part.matrix.premultiply(frame.matrix));
       mesh.setColorAt(mesh.count++,new T.Color(color));
     }
     return {mesh,box};
   }
-  const fixed=batch(land.chairs.length*56),{box}=fixed;
+  const fixed=batch(land.chairs.length*448),{box}=fixed;
   const close=detailedCarriers(scene,land.chairs.reduce((n,l)=>n+Math.round(l.loop/l.spacing),0));
   const eight=detailedCarriers(scene,land.chairs.filter(l=>l.name==="Crosets").reduce((n,l)=>n+Math.round(l.loop/l.spacing),0),8);
   const seats=batch(land.chairs.reduce((n,l)=>n+Math.round(l.loop/l.spacing)*16,0));
@@ -28,9 +28,31 @@ export function chairScene(scene,land){
     place(n);
     const sign=top?-1:1;
     const extra=line.name==="Crosets"?1.2:0;
-    box(dark,0,.73,0,10.8+extra,1.28,9);
-    box(blue,0,.52,0,10.96+extra,.46,9.1);
-    box(snow,0,1.48,0,11.1+extra,.26,9.35);
+    // Curved blue glazing wraps over both shoulders of the white terminal.
+    const half=5.45+extra/2,radius=1.94,core=half-radius;
+    box(snow,0,.32,0,half*2,.61,15);
+    box(blue,0,.68,0,half*2+.04,.15,15.05);
+    box(dark,0,1.61,0,core*2,1.84,14.84);
+    box(snow,0,2.69,0,core*2+.1,.19,15);
+    for(const side of [-1,1]){
+      box(snow,0,1.6,side*7.46,core*2,1.95,.16);
+      for(let i=0;i<8;i++){
+        const t=(i+.5)*Math.PI/16;
+        const x=side*(core+radius*Math.cos(t)),y=.74+radius*Math.sin(t);
+        box(i<4?0x162c53:0x28497a,x,y,0,.13,.4,14.6,0,side*t);
+        for(const end of [-1,1]){
+          box(snow,x,y,end*7.31,.22,.41,.48,0,side*t);
+          const width=radius*Math.cos(t);
+          box(snow,side*(core+width/2),y,end*7.43,width,.39,.14);
+        }
+      }
+      for(let k=-6;k<=6;k++){
+        for(let i=0;i<4;i++){
+          const t=(i+.5)*Math.PI/8;
+          box(steel,side*(core+2*Math.cos(t)),.74+2*Math.sin(t),k,.07,.81,.066,0,side*t);
+        }
+      }
+    }
     box(steel,0,-.05,0,5.6,.2,5.6);
     for(const side of [-1,1]){
       const x=side*(5.04+extra/2);
@@ -40,7 +62,7 @@ export function chairScene(scene,land){
       }
       box(0x345367,x,-1,0,.2,2,7.6);
       box(snow,x,-2,0,.28,.14,7.7);
-      box(side===1?green:0xea4933,side*2.7,-.07,sign*4.56,3.8,.15,.16);
+      box(side===1?green:0xea4933,side*2.7,-.07,sign*7.55,3.8,.15,.16);
     }
     const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=128;
     const ctx=canvas.getContext('2d');
@@ -49,8 +71,10 @@ export function chairScene(scene,land){
     ctx.fillText(line.name.toUpperCase(),312,86,590);
     ctx.fillStyle='#51eba4';ctx.fillText(top?'EXIT ↑':'BOARD ↑',790,86);
     const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
-    const label=new T.Mesh(new T.BoxGeometry(9.8,1.22,.08),new T.MeshBasicMaterial({map}));
-    label.position.set(0,.76,4.61).applyMatrix4(frame.matrix);label.rotation.y=-n.h;scene.add(label);
+    const label=new T.Mesh(new T.BoxGeometry(6.9,1.48,.08),new T.MeshBasicMaterial({map}));
+    label.position.set(0,1.61,7.59).applyMatrix4(frame.matrix);label.rotation.y=-n.h;scene.add(label);
+    const back=label.clone();
+    back.position.set(0,1.61,-7.59).applyMatrix4(frame.matrix);back.rotation.y+=Math.PI;scene.add(back);
     if(!top){
       for(const offset of [-1.65,1.65]){
         for(let j=0;j<8;j++){

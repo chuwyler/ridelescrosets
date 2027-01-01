@@ -105,8 +105,7 @@ export function terrain(deltas,horizon,water,canopy,features,prepare,border){
   // Stationary metre-gauge railcar beside the Champéry platform.
   const train={x:5197.46,z:4115,w:2.74,d:18.2,a:0,c:1,s:0,y:height(5197.46,4115)+4};
   train.rings=[[[-1.37,-9.1],[1.37,-9.1],[1.37,9.1],[-1.37,9.1]].map(([a,b])=>[train.x+a,train.z+b,train.y])];
-  huts.push(...villageObstacles(height));
-  const hutsAt=hutIndex([...huts,train]);
+  let hutsAt=hutIndex([...huts,train]);
   function building(x,z,clearance=false){
     return hutsAt(x,z).some(b=>{
       const u=x-b.x,v=z-b.z;
@@ -155,6 +154,10 @@ export function terrain(deltas,horizon,water,canopy,features,prepare,border){
   clearPistes(trees);
   const streets=roadField(trees);
   for(const [i,t] of trees.entries())if(t && Math.hypot(t.x-2349,t.z-3815)<10)trees[i]=undefined;
+  // Preserve the seeded scatter sequence before clearing new footprints.
+  huts.push(...villageObstacles(height));
+  hutsAt=hutIndex([...huts,train]);
+  trees.forEach((t,i)=>{if(t&&Math.abs(t.x-2350)<100&&Math.abs(t.z-3117)<80&&building(t.x,t.z))trees[i]=undefined});
   function obstacle(x,z){
     if(building(x,z))return 'Building';
     if(poles.some(([a,b])=>(a-x)**2+(b-z)**2<.72**2))return 'Lift tower';

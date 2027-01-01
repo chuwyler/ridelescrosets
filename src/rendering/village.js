@@ -1,12 +1,12 @@
 import * as T from 'three';
-import {hotels,cars,piers} from '../world/village.js';
+import {hotels,cars,piers,depot,parked} from '../world/village.js';
 
 const snow=0xf0f7ff,iron=0x292832,wood=0x502f24,glass=0x476071,cream=0xf4e8cd,concrete=0xaca899;
 export function village(scene,land,replaced){
-  for(const site of hotels){
+  for(const site of [...hotels,depot]){
     if(!land.roofs.some(r=>r.id===site.id))continue;
     const {x,z,a,y}=site,group=new T.Group(),parts=[],obj=new T.Object3D();
-    replaced.add(x);
+    replaced.add(site===depot?land.buildings[land.roofs.findIndex(r=>r.id===site.id)][0]:x);
     group.position.set(x,y,z);
     group.rotation.y=a;
     scene.add(group);
@@ -93,26 +93,8 @@ export function village(scene,land,replaced){
         const u=i*3+1.5,v=19+j;
         box(u,ground(u,v)+.04,v,.09,.045,1,0xe7ce8a);
       }
-      const wheels=new T.InstancedMesh(new T.CylinderGeometry(.36,.36,.27,16),new T.MeshStandardMaterial({color:0x17191e}),cars.length*4);
-      let tire=0;
-      group.add(wheels);
-      for(const [u,v,color] of cars){
-        const h=ground(u,v);
-        box(u,h+.63,v,1.85,.76,4.4,color);
-        box(u,h+1.24,v+.16,1.64,.56,2.91,0x203342);
-        box(u,h+1.56,v+.16,1.72,.13,2.98,color);
-        box(u,h+.49,v+2.21,.53,.14,.04,cream);
-        for(const j of [-1,1]){
-          box(u+j*.68,h+.84,v+2.21,.4,.18,.05,0xe52d23);
-          box(u+j*.82,h+1.22,v,.08,.62,.12,iron);
-          for(const k of [-1,1]){
-            obj.position.set(u+j*.86,h+.34,v+k*1.38);
-            obj.scale.setScalar(1);obj.rotation.set(0,0,Math.PI/2);obj.updateMatrix();
-            wheels.setMatrixAt(tire++,obj.matrix);
-            box(u+j*1.005,h+.34,v+k*1.38,.035,.34,.34,concrete);
-          }
-        }
-      }
+    }else if(site===depot){
+      parkingDeck(group,box,sign,rail,ground);
     }else{
       group.name='Hôtel des Portes du Soleil';
       box(0,-.6,0,39.3,9.2,22,cream);
@@ -151,8 +133,129 @@ export function village(scene,land,replaced){
         for(const j of [-1,1])for(let i=0;i<6;i++)box(u+j*2.87,-5.9+i*.43,42.52,.24,.43,.1,i%2?iron:0xfacc45);
       }
     }
+    if(site!==hotels[1]){
+      const fleet=site===depot?parked:cars;
+      const wheels=new T.InstancedMesh(new T.CylinderGeometry(.36,.36,.27,16),new T.MeshStandardMaterial({color:0x17191e}),fleet.length*4);
+      let tire=0;
+      group.add(wheels);
+      for(const [u,v,color] of fleet){
+        const h=ground(u,v);
+        box(u,h+.63,v,1.85,.76,4.4,color);
+        box(u,h+1.24,v+.16,1.64,.56,2.91,0x203342);
+        box(u,h+1.56,v+.16,1.72,.13,2.98,color);
+        box(u,h+.49,v+2.21,.53,.14,.04,cream);
+        for(const j of [-1,1]){
+          box(u+j*.68,h+.84,v+2.21,.4,.18,.05,0xe52d23);
+          box(u+j*.82,h+1.22,v,.08,.62,.12,iron);
+          for(const k of [-1,1]){
+            obj.position.set(u+j*.86,h+.34,v+k*1.38);
+            obj.scale.setScalar(1);obj.rotation.set(0,0,Math.PI/2);obj.updateMatrix();
+            wheels.setMatrixAt(tire++,obj.matrix);
+            box(u+j*1.005,h+.34,v+k*1.38,.035,.34,.34,concrete);
+          }
+        }
+      }
+    }
     const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),parts.length);
     parts.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,new T.Color(color))});
     mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
+  }
+}
+
+function parkingDeck(group,box,sign,rail,ground){
+  group.name='Télé Champéry Les Crosets';
+  const metal=0xc7d0d6,black=0x171d29,yellow=0xf7bd26;
+  box(0,5.92,2,74,1.32,5,concrete);
+  box(0,6.69,2,74,.23,5.2,snow);
+  rail(13,6.79,4.35,48);
+  rail(-32,6.79,4.35,10);
+  // Ribbed workshop doors, open parking bays and the Route des Crosets portal.
+  for(const u of [-35,-30,-8,-3]){
+    box(u,2.2,3,5,6,1,concrete);
+    for(let i=0;i<10;i++)box(u,i*.5+.22,3.54,4.58,.47,.12,i===6?glass:metal);
+  }
+  box(12,2.35,2.8,23,6,.45,black);
+  box(30,2.35,2,13,6,.45,0x11151e);
+  for(const u of [0,6,12,18,24,36]){
+    box(u,2.15,4,.84,6.2,4.8,concrete);
+    for(let i=0;i<7;i++)box(u,.48+i*.46,6.42,.85,.46,.08,i%2?black:yellow);
+  }
+  for(const v of [3,4.4,5.8]){
+    box(30,5.35,v,12,.55,1.42,concrete);
+    box(30,5,v,3,.12,.25,cream);
+  }
+  sign('P    PARKING COUVERT    ↓',30,5.94,6.55,9,1.06,'#174387','white');
+  sign('2,10 m',35.25,5.9,6.55,1.45,.68,'#ba2429','white');
+  sign('Partagé sur le réseau   •   fait pour la Suisse.',12,4.42,6.54,21,2.8,'#273551','white');
+  // Panoramic curtain wall. Reflected snowline and rows of parked cars
+  // are painted once across all panes to avoid per-frame mirror renders.
+  box(-19,4.6,1.8,16,11,6,metal);
+  const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=960;
+  const ctx=canvas.getContext('2d'),sky=ctx.createLinearGradient(0,0,0,960);
+  for(const [p,c] of [[0,'#305da1'],[.47,'#c6e4ff'],[.74,'#f3faff'],[1,'#7890a6']])sky.addColorStop(p,c);
+  ctx.fillStyle=sky;ctx.fillRect(0,0,1536,960);
+  for(let k=0;k<2;k++){
+    ctx.fillStyle=k?'#f3f8ff':'#85a5c7';ctx.beginPath();ctx.moveTo(0,960);
+    for(let x=0;x<=1540;x+=5)ctx.lineTo(x,605+64*k+70*Math.sin(x*.008)+24*Math.sin(x*.027)+8*Math.cos(x*.21));
+    ctx.lineTo(1540,960);ctx.fill();
+  }
+  for(let i=0;i<17;i++){
+    ctx.fillStyle=i%3?'#324457':'#70849b';ctx.fillRect(i*96,811,89,52);ctx.fillRect(i*96+13,784,65,35);
+    ctx.fillStyle='#afc6da';ctx.fillRect(i*96+18,789,54,22);
+  }
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+  const mirror=new T.Mesh(new T.PlaneGeometry(15.8,10),new T.MeshStandardMaterial({map,roughness:.18}));
+  mirror.position.set(-19,5,4.83);group.add(mirror);
+  for(let i=0;i<=12;i++)box(-27+i*4/3,5,4.89,.07,10,.1,metal);
+  for(let i=0;i<=4;i++)box(-19,i*2.5,4.9,16,.08,.12,metal);
+  sign('Télé  Champéry  Les  Crosets',-19,6.6,4.99,11,.99,'#a9c9ed','#132e64');
+  sign('Portes du Soleil',-19,5.55,5,4,.66,'#dfedfa','#16478b');
+  box(-16,1.42,5,3.6,3,.25,iron);
+  for(const j of [-1,1]){
+    box(-16+j*.86,1.43,5.16,1.6,2.8,.09,glass);
+    box(-16+j*.16,1.42,5.23,.05,.64,.07,metal);
+    box(-16+j*2.6,1.76,7,.1,3.52,.1,metal);
+  }
+  box(-16,3.6,6.2,6,.28,3,metal);
+  box(-16,3.81,6.2,6.1,.16,3.1,snow);
+  for(let i=0;i<6;i++){
+    const u=-26+i*1.35;
+    for(const j of [-1,1])box(u+j*.47,.44,6,.055,.92,.055,metal);
+    box(u,.9,6,1,.06,.06,metal);
+  }
+  for(let i=0;i<21;i++){
+    const h=.32*i;
+    box(-9,h,11-i*.33,2.3,.17,.36,metal);
+    for(const j of [-1,1]){
+      if(i%4===0)box(-9+j*1.1,h+.5,11-i*.33,.06,1,.06,iron);
+      box(-9+j*1.1,h+1,11-i*.33,.075,.075,.49,iron,0,.77);
+    }
+  }
+  // Red maintenance loader beside the booth.
+  const red=0xc43227;
+  box(18,1,14.8,2.3,1,4,red);
+  box(18,2,14.8,1.87,1.43,2,black);
+  box(18,2.22,14.8,1.91,1,2.04,glass);
+  box(18,2.83,14.8,2.12,.18,2.3,red);
+  box(18,3.05,14.8,.23,.28,.23,yellow);
+  for(const j of [-1,1]){
+    box(18+j*1.07,2.18,15.15,.18,.23,4.4,red,0,.38);
+    for(const k of [-1,1]){
+      box(18+j*.92,2.2,14.8+k*.98,.1,1.2,.1,red);
+      box(18+j*1.11,.7,14.8+k*1.3,.49,1.1,1.12,black);
+    }
+  }
+  box(18,.84,17.32,2.55,1,.21,iron,0,-.34);
+  // Attendant kiosk, crash barrier and approach markings.
+  box(22,1.35,13,4,3.5,4,concrete);
+  box(22,2,13,4.09,1.15,4.09,glass);
+  box(22,3.17,13,4.55,.32,4.55,metal);
+  box(22,3.41,13,4.62,.22,4.62,snow);
+  sign('P   •   CAISSE',22,3.05,15.34,3.2,.52,'#164983','white');
+  for(let i=0;i<18;i++){
+    const v=16+i,h=ground(22,v);
+    if(i%2===0)box(22,h+.41,v,.12,.96,.12,iron);
+    box(22,h+.78,v,.16,.3,1.03,metal);
+    for(const u of [23,36])box(u,ground(u,v)+.035,v,.14,.035,1,cream);
   }
 }

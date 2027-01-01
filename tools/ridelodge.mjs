@@ -47,6 +47,11 @@ const land=terrain(...arrays,features,world=>forestFill(world,settings.forestFil
   // Compare the rest of the forest against the original, allowing only the track clearance.
   if(land.trees[334*500+430])throw Error('Tree on Champéry switch');
   objects[3][334*500+430]=[5168.633187772706,4014.7659074887633,7.625638784281909];
+  // Two trunks now inside the Les Crosets parking structure.
+  for(const [i,x,z,h] of [[130196,2360.1030882466584,3122.8523129299283,7.934116345457732],[130197,2368.9083898477256,3123.4998292867094,8.666001896560191]]){
+    if(land.trees[i]||land.obstacle(x,z)!=="Building")throw Error("Parking deck clearance");
+    objects[3][i]=[x,z,h];
+  }
   if(hash(JSON.stringify(objects))!=='6afa01bf83c925a11d06fecb563a05238b5fc431d32835194fd24161d2f28f85')throw Error('Start, lift, roof or tree changed');
   const grid=land.expanded;
   if(grid.length!==3500**2)throw Error('Unexpected terrain size');
