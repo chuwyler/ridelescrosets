@@ -1,3 +1,4 @@
+import {village} from "./village.js";
 import * as T from 'three';
 // OSM way, sign, outward bearing, floors, cladding, shutters, balcony count, roof pitch
 const models=[
@@ -18,7 +19,9 @@ const models=[
 ];
 export function landmarks(scene,land){
  const replaced=new Set(),cube=new T.BoxGeometry(),mat=new T.MeshStandardMaterial({roughness:.82});
+ village(scene,land,replaced);
  models.forEach(([id,name,deg,N,wood,shutter,bal,pitch],k)=>{
+  if(id===554743400)return;
   const index=land.roofs.findIndex(r=>r.id===id);
   if(index<0)return;
   const [x,z,w,d,a]=land.buildings[index],angle=(180-deg)*Math.PI/180;

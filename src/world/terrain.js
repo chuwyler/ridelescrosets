@@ -1,3 +1,4 @@
+import {villageObstacles} from "./village.js";
 import {spans} from './tram.js';
 import {shapeMur} from "./mur-suisse.js";
 import {chairTerrain} from "./chairs.js";
@@ -104,6 +105,7 @@ export function terrain(deltas,horizon,water,canopy,features,prepare,border){
   // Stationary metre-gauge railcar beside the Champéry platform.
   const train={x:5197.46,z:4115,w:2.74,d:18.2,a:0,c:1,s:0,y:height(5197.46,4115)+4};
   train.rings=[[[-1.37,-9.1],[1.37,-9.1],[1.37,9.1],[-1.37,9.1]].map(([a,b])=>[train.x+a,train.z+b,train.y])];
+  huts.push(...villageObstacles(height));
   const hutsAt=hutIndex([...huts,train]);
   function building(x,z,clearance=false){
     return hutsAt(x,z).some(b=>{
