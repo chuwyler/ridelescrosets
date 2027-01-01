@@ -33,7 +33,7 @@ export function chaseCamera(land,camera){
     const phase=s.fall?s.fall.age/s.fall.duration:0;
     const reveal=MathUtils.smoothstep(phase,0,.31)*(1-MathUtils.smoothstep(phase,.48,.98));
     const bearing=yaw-.4*(s.fall?.side??0)*reveal;
-    const back=s.sport==='ratrac'?13:(board?5.85:6.3)+v*.038-1.25*reveal;
+    const back=s.sport==='ratrac'?16:(board?5.85:6.3)+v*.038-1.25*reveal;
     const dx=Math.sin(bearing),dz=-Math.cos(bearing);
     const cx=x-dx*back,cz=z-dz*back;
     const floor=land.height(cx,cz);
@@ -60,12 +60,12 @@ export function chaseCamera(land,camera){
     const target=Math.max(ground(cx,cz,floor,.35+2*steep)+2.6,y+2.85)+.36*air;
     const rise=1-Math.exp(-dt*(8-steep));
     camY=Math.max(floor+1.45,raw+2.3,dt&&camY!==undefined?camY+(target-camY)*rise:target);
-    const cameraHeight=camY+(s.sport==='ratrac'?6.2:0)+.38*reveal+(board?.26:0);
+    const cameraHeight=camY+(s.sport==='ratrac'?8.3:0)+.38*reveal+(board?.26:0);
     camera.position.set(cx,cameraHeight,cz);
     camera.fov=(camera.aspect<.9?72:55)+.2*v-5*reveal;
     camera.updateProjectionMatrix();
     // Limit pitch on the steepest faces to keep the skier in the frame.
-    const focus=y+(s.sport==='ratrac'?1.1:1.94)-.55*reveal+.58*air+Math.max(0,camY-y-3)*.32;
+    const focus=y+(s.sport==='ratrac'?1.65:1.94)-.55*reveal+.58*air+Math.max(0,camY-y-3)*.32;
     const center=Math.atan2(cameraHeight-y-.8-air,back);
     const angle=Math.max(center-.25,Math.atan2(cameraHeight-focus,back));
     // Damp small pitch changes at elevation sample boundaries. Bound

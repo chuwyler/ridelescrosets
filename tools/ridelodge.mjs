@@ -77,7 +77,7 @@ const land=terrain(...arrays,features,world=>forestFill(world,settings.forestFil
     const cat={x,z,heading:0,advance:8,blade:true};
     works.stamp(cat);
     if(!copy.packed(x,z)||!cat.pile.length)throw Error('Border grooming failed');
-    for(const [k,n] of cat.pile)if(copy.expanded[k]!==grid[k]+n||Math.abs(k%3500*2-499-x)>6||Math.abs(Math.floor(k/3500)*2-499-z+5)>6)throw Error('Misplaced heap');
+    for(const [k,n] of cat.pile)if(copy.expanded[k]!==grid[k]+n||Math.abs(k%3500*2-499-x)>9||Math.abs(Math.floor(k/3500)*2-499-z+7.5)>9)throw Error('Misplaced heap');
   }
 }
 {
@@ -214,13 +214,13 @@ for(const d of mountain.starts.slice(0,5)){
     const trial={x:d.x,z:d.z,heading:a,blade:true,advance};
     const field={dem:new Int16Array(3000*3000)};
     snowWorks(field).stamp(trial);
-    const cx=d.x+5*s,cz=d.z-5*c;
+    const cx=d.x+7.5*s,cz=d.z-7.5*c;
     let previous=0;
-    for(let x=2*Math.floor(cx/2)-7;x<cx+7;x+=2)
-      for(let z=2*Math.floor(cz/2)-7;z<cz+7;z+=2){
+    for(let x=2*Math.floor(cx/2)-9;x<cx+9;x+=2)
+      for(let z=2*Math.floor(cz/2)-9;z<cz+9;z+=2){
         const u=x-cx,v=z-cz;
         previous+=Math.round(10*Math.min(2.6,.13*advance)*
-          Math.max(0,1-((u*c+v*s)/4.3)**2-((u*s-v*c)/3.7)**2)**2);
+          Math.max(0,1-((u*c+v*s)/6.45)**2-((u*s-v*c)/5.55)**2)**2);
       }
     const actual=trial.pile.reduce((sum,[,n])=>sum+n,0);
     if(actual!==Math.round(previous*1.5))throw Error('Unexpected snow volume');

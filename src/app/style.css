@@ -317,7 +317,7 @@ header.soloOnly{display:flex;align-items:center;gap:11px;margin-bottom:10px}
 }
 /* Wide screens have room for the ring at the viewport centre.
    Keep the menu centred at 48% without a transformed containing block. */
-@media(min-width:1140px) and (min-height:541px){
+@media(min-width:1550px) and (min-height:541px){
  body[data-mode=map]:not(.mapping) #setup{top:0;bottom:4%;transform:none;align-items:center}
  body[data-mode=map]:not(.mapping) #summitLoading{
   position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-19px);width:max-content
@@ -453,3 +453,30 @@ body[data-mode=map] #details{overflow-y:auto}
 #altitude{position:absolute;right:max(var(--inset),env(safe-area-inset-right));top:calc(var(--top) + 132px);background:var(--glass);border:1px solid var(--glass-line);border-radius:18px;padding:6px 11px;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
 @media(max-width:740px),(max-height:540px){#altitude{top:calc(var(--top) + 99px);font-size:12px}}
 @media(max-width:460px){#calls{display:grid;grid-template-columns:repeat(2,auto)}#calls #park{grid-column:1/-1}}
+
+/* Enlarge the launch card without reducing the map's usable area. */
+body[data-mode=map]:not(.mapping) #setup{grid-template-columns:min(624px,88vw) minmax(0,760px)}
+@media (max-width:740px) and (orientation:portrait){
+  body[data-mode=map]:not(.mapping) #setup{width:min(624px,100vw - 20px)}
+}
+@media (min-width:741px) and (min-height:701px){
+  #planner{padding:40px 36px 25px}
+  #planner h1{font-size:54px}
+  #planner .region{padding:22px 0}
+  #planner #mapToggle{min-height:60px;font-size:20px}
+}
+#planner #sports{grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(3px,1.2cqi,8px)}
+#planner #sports button{font-size:clamp(11px,3.15cqi,18px);padding:clamp(9px,3cqi,17px) 0;border-radius:14px}
+#planner #sports svg{display:block;width:clamp(24px,8cqi,44px);margin:0 auto 7px}
+#planner #sports .short{display:inline}
+#planner #sports .long{display:none}
+@container (max-width:320px){
+  #planner #sports{grid-template-columns:.75fr 1fr 1fr 1fr .9fr 1.15fr}
+  #planner #sports button{font-size:clamp(9px,3.5cqi,11px)}
+}
+@media (max-height:540px){
+  #planner #sports button{padding:6px 0}
+  #planner #sports svg{width:26px;margin-bottom:3px}
+}
+#altitude{white-space:pre-line;text-align:right;line-height:1.4}
+@media(max-width:460px){#altitude{max-width:54vw;font-size:11px}}

@@ -4,6 +4,7 @@ import {chairPhase} from '../world/chairs.js';
 
 export function chairScene(scene,land){
   const steel=0x647685,dark=0x192b3c,blue=0x176897,snow=0xeaf4ff,green=0x3ddb95;
+  const wideScale=new T.Vector3(1.6,1,1);
   const frame=new T.Object3D(),part=new T.Object3D();
   function batch(limit){
     const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),limit);
@@ -17,7 +18,8 @@ export function chairScene(scene,land){
   }
   const fixed=batch(land.chairs.length*56),{box}=fixed;
   const close=detailedCarriers(scene,land.chairs.reduce((n,l)=>n+Math.round(l.loop/l.spacing),0));
-  const seats=batch(land.chairs.reduce((n,l)=>n+Math.round(l.loop/l.spacing)*12,0));
+  const eight=detailedCarriers(scene,land.chairs.filter(l=>l.name==="Crosets").reduce((n,l)=>n+Math.round(l.loop/l.spacing),0),8);
+  const seats=batch(land.chairs.reduce((n,l)=>n+Math.round(l.loop/l.spacing)*16,0));
   function place({x,y,z,h}){
     frame.position.set(x,y,z);frame.rotation.y=-h;frame.updateMatrix();
   }
@@ -25,12 +27,13 @@ export function chairScene(scene,land){
     const n=top?line.nodes.at(-1):line.nodes[0];
     place(n);
     const sign=top?-1:1;
-    box(dark,0,.73,0,10.8,1.28,9);
-    box(blue,0,.52,0,10.96,.46,9.1);
-    box(snow,0,1.48,0,11.1,.26,9.35);
+    const extra=line.name==="Crosets"?1.2:0;
+    box(dark,0,.73,0,10.8+extra,1.28,9);
+    box(blue,0,.52,0,10.96+extra,.46,9.1);
+    box(snow,0,1.48,0,11.1+extra,.26,9.35);
     box(steel,0,-.05,0,5.6,.2,5.6);
     for(const side of [-1,1]){
-      const x=side*5.04;
+      const x=side*(5.04+extra/2);
       for(const z of [-3.7,3.7]){
         box(steel,x,-3,z,.34,6,.34);
         box(blue,x,-3.5,z,.55,2.7,.55);
@@ -67,11 +70,13 @@ export function chairScene(scene,land){
         const p=line.carrier(phase);
         if((p.x-s.x)**2+(p.z-s.z)**2>550**2)continue;
         place(p);
+        const wide=line.name==="Crosets";
         if((p.x-s.x)**2+(p.z-s.z)**2<65**2){
           const clearance=Math.min(phase,line.length-phase);
-          close.place(frame.matrix,1-T.MathUtils.smoothstep(clearance,8,18));
+          (wide?eight:close).place(frame.matrix,1-T.MathUtils.smoothstep(clearance,8,18));
           continue;
         }
+        if(wide)frame.matrix.scale(wideScale);
         const b=seats.box;
         b(steel,0,-.04,0,.21,.16,.54);
         b(steel,0,-.54,.18,.085,1.1,.085,-.33);
@@ -80,10 +85,11 @@ export function chairScene(scene,land){
         b(dark,0,-3.14,.02,2.98,.14,.61);
         b(0x242b33,0,-2.78,.29,2.92,.61,.13,.11);
         b(steel,0,-2.51,.36,2.86,.055,.036);
-        for(const x of [-1.08,-.36,.36,1.08])b(dark,x,-2.79,.205,.68,.49,.08,.11);
+        if(wide)for(let k=0;k<8;k++)b(dark,(k-3.5)*.35,-2.79,.205,.336,.49,.08,.11);
+        else for(const x of [-1.08,-.36,.36,1.08])b(dark,x,-2.79,.205,.68,.49,.08,.11);
       }
     }
-    close.finish();
+    close.finish();eight.finish();
     mesh.instanceMatrix.needsUpdate=true;
     if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
   };

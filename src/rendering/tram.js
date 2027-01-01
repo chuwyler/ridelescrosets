@@ -1,3 +1,4 @@
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {railway} from './rail.js';
 import * as T from 'three';
 import {cabin,spans,exitPath} from '../world/tram.js';
@@ -163,38 +164,64 @@ function station(scene,[x,y,z],top,land){
 
 function vehicle(scene,lane){
   const {box,beam,label,g,finish}=assembly(scene);
-  box(black,0,.02,0,8.32,.22,3.48);
-  box(grey,0,.155,0,8.18,.07,3.4);
-  box(red,0,2.72,0,8.4,.26,3.57);
-  box(white,0,2.89,0,8.23,.12,3.45);
+  // The cabin ends lean in above the sill. Keep the flat centre door tracks.
+  const enamel=new T.MeshStandardMaterial({color:0xb50c1f,roughness:.28,metalness:.17});
+  function shell(w,h,d,r,y,color,shape){
+    const geo=new RoundedBoxGeometry(w,h,d,5,r),pos=geo.attributes.position;
+    if(shape)for(let i=0;i<pos.count;i++){
+      const [x,z]=shape(pos.getX(i),pos.getY(i)+y,pos.getZ(i));
+      pos.setX(i,x);pos.setZ(i,z);
+    }
+    if(shape)geo.computeVertexNormals();
+    const part=new T.Mesh(geo,color.isMaterial?color:new T.MeshStandardMaterial({color}));
+    part.position.y=y;g.add(part);
+  }
+  const inset=y=>.35*Math.pow(Math.max(0,(y-1)/1.73),1.8);
+  shell(8.14,.24,3.38,.115,.04,black);
+  shell(7.89,.08,3.34,.035,.155,grey);
+  shell(7.84,.36,3.59,.17,2.67,enamel);
+  shell(7.45,.17,3.33,.084,2.86,white);
+  for(const a of [-1,1]){
+    shell(.56,1.08,3.55,.235,.59,enamel,(x,y,z)=>[x+a*3.92,z]);
+    for(const b of [-1,1]){
+      shell(.29,1.97,.31,.144,1.81,enamel,(x,y,z)=>[x+a*(4.04-inset(y)),z+b*1.625]);
+      shell(.115,2.57,.115,.056,1.43,white,(x,y,z)=>[x+a*(3.88-inset(y)),z+b*1.779]);
+    }
+    // Crown the three windshield panes horizontally and vertically.
+    const geo=new T.PlaneGeometry(3.23,1.62,24,16),pos=geo.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const z=pos.getX(i),y=1.8+pos.getY(i);
+      pos.setXYZ(i,a*(4.17-inset(y)-.097*(z/1.62)**4),y,z);
+    }
+    geo.computeVertexNormals();g.add(new T.Mesh(geo,glass));
+    for(const b of [-1,1])for(let i=0;i<10;i++){
+      const mullion=y=>[a*(4.166-inset(y)),y,b*.57];
+      beam(black,mullion(1+i*.16),mullion(1.16+i*.16),.067);
+    }
+  }
   box(iron,0,3,0,2,.2,1.35);
   function windowPane(parent,x,y,z,w,d){
     const pane=new T.Mesh(new T.BoxGeometry(w,1.55,d),glass);
     pane.position.set(x,y,z);parent.add(pane);
   }
   for(const a of [-1,1]){
-    windowPane(g,a*4.07,1.8,0,.03,3.35);
-    for(const b of [-1,1])windowPane(g,a*2.49,1.8,b*1.69,3.14,.03);
+    for(const b of [-1,1])windowPane(g,a*2.38,1.8,b*1.69,2.94,.03);
   }
   const doors=[];
   for(const a of [-1,1]){
-    box(red,a*4.09,.58,0,.14,.93,3.42);
     for(const b of [-1,1]){
-      box(black,a*4.09,1.82,b*.57,.11,1.58,.066);
-      box(red,a*4.115,1.82,b*1.68,.14,1.68,.13);
-      box(white,0,2.57,b*1.777,8.22,.135,.09);
-      for(let k=-8;k<=8;k++)box(iron,k*.47,a>0?2.57:.17,b*1.83,.025,.025,.025);
+      box(white,0,2.57,b*1.777,7.35,.135,.09);
+      for(let k=-7;k<=7;k++)box(iron,k*.47,a>0?2.57:.17,b*1.83,.025,.025,.025);
     }
-    box(white,0,.17,a*1.74,8.3,.13,.1);
-    box(black,0,2.52,a*1.74,8.25,.09,.08);
+    box(white,0,.17,a*1.74,7.78,.13,.1);
+    box(black,0,2.52,a*1.74,7.42,.09,.08);
     box(grey,0,1.31,a*1.56,8,.048,.05);
     box(grey,a*2.4,3.03,0,1.2,.15,1.04);
     for(let i=-4;i<=4;i++)box(iron,a*2.4+i*.11,3.12,0,.055,.05,.84);
-    label('Champéry     1050 m',a*4.17,.77,0,3.22,.44,a*Math.PI/2);
-    label('Planachaux  2000 m',a*4.17,.37,0,3.22,.35,a*Math.PI/2);
+    label('Champéry     1050 m',a*4.207,.77,0,3.03,.44,a*Math.PI/2);
+    label('Planachaux  2000 m',a*4.207,.37,0,3.03,.35,a*Math.PI/2);
     for(const b of [-1,1]){
-      box(white,a*4.06,1.44,b*1.7,.17,2.57,.15);
-      box(red,a*2.49,.62,b*1.69,3.15,.84,.15);
+      box(red,a*2.43,.62,b*1.69,3.02,.84,.15);
       for(const u of [1,2,3])box(red,a*u,1.82,b*1.71,.09,1.64,.1);
       const door=assembly(g);
       windowPane(door.g,0,1.79,0,.92,.035);

@@ -3,7 +3,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Coordinates relative to the cable grip, with passengers facing -Z.
-export function detailedCarriers(scene,capacity){
+export function detailedCarriers(scene,capacity,seats=5){
   const zinc=0xa1acb5,bright=0xcbd4db,iron=0x465462,rubber=0x161c23,vinyl=0x2c333d;
   const metal=[],pads=[],rail=[],trim=[];
   const pivot=new T.Vector3(0,-2.48,.28);
@@ -59,8 +59,9 @@ export function detailedCarriers(scene,capacity){
   }
   for(const z of [-.235,.245])rod(metal,iron,[-1.42,-3.17,z],[1.42,-3.17,z],.034);
   for(const y of [-2.61,-3])rod(metal,iron,[-1.47,y,.37],[1.47,y,.37],.027);
-  for(let i=-2;i<=2;i++){
-    const x=i*.56;
+  const stretch=seats/5;
+  for(let i=0;i<seats;i++){
+    const x=(i-(seats-1)/2)*.56;
     box(pads,rubber,x,-3.115,0,.556,.095,.585,.035);
     box(pads,vinyl,x,-3.07,-.03,.547,.088,.555,.04);
     box(pads,rubber,x,-2.75,.279,.554,.65,.124,.046,.12);
@@ -73,17 +74,21 @@ export function detailedCarriers(scene,capacity){
   for(const side of [-1,1]){
     const x=1.52*side;
     bend(rail,zinc,[[x,-2.48,.28],[x,-2.69,.09],[x,-2.735,-.43],[side*1.49,-2.735,-.56],[side*1.42,-2.735,-.59]],.026);
-    for(const u of [.41,1.14]){
+    for(const u of seats===8?[.175,.525,.875,1.225]:[.41,1.14]){
       const a=side*u;
       rod(trim,rubber,[a-.115,-2.735,-.59],[a+.115,-2.735,-.59],.034);
       bend(trim,rubber,[[a-.066,-2.74,-.59],[a-.05,-2.88,-.59],[a,-2.9,-.59],[a+.05,-2.88,-.59],[a+.066,-2.74,-.59]],.013,12);
     }
-    const a=.56*side;
+    for(const rest of seats===8?[.35,1.05]:[.56]){
+    const a=rest*side,r=seats===8?.33:.54;
     rod(rail,zinc,[a,-2.74,-.59],[a,-3.625,-.56],.022);
-    rod(trim,0x0b0c0e,[a-.54,-3.625,-.56],[a+.54,-3.625,-.56],.03,16);
+    rod(trim,0x0b0c0e,[a-r,-3.625,-.56],[a+r,-3.625,-.56],.03,16);
+    }
   }
   box(trim,iron,0,-2.734,-.59,.54,.053,.185,.02);
   box(trim,0x729db0,0,-2.703,-.59,.49,.009,.156);
+  // Widen the steel frame while retaining the original cushion pitch.
+  for(const part of [...metal,...rail,...trim])part.scale(stretch,1,1);
   const batches=[metal,pads,rail,trim].map((parts,i)=>{
     const shiny=i%2===0;
     const mesh=new T.InstancedMesh(mergeGeometries(parts),new T.MeshStandardMaterial({

@@ -5,7 +5,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 export function makeRatrac(mount,shadow,sun,land){
   const root=new T.Group(),blade=new T.Group(),mill=new T.Group();
-  mount.add(root);root.add(blade,mill);
+  root.scale.setScalar(1.5);mount.add(root);root.add(blade,mill);
   const red=0xb91412,black=0x20252b,steel=0x8596a4,gold=0xe69912,glass=0x22363e;
   const mats=new Map();
   function material(color){
@@ -180,12 +180,12 @@ export function makeRatrac(mount,shadow,sun,land){
     for(const [mat,parts] of batches)parent.add(new T.Mesh(mergeGeometries(parts),mat));
   }
   const driver=new T.Group();
-  root.add(driver);
+  root.add(driver);driver.scale.setScalar(1/1.5);
   const poseDriver=makeWalker(driver,null,sun,land);
   const cleat=new T.Object3D();
   return s=>{
     const a=Math.sin(s.heading),b=Math.cos(s.heading);
-    const {gx,gz}=land.slope(s.x,s.z,2.4);
+    const {gx,gz}=land.slope(s.x,s.z,3.6);
     for(const {side,door} of doors)door.rotation.y=s.transfer?.side===side?side*s.transfer.door*1.48:0;
     driver.visible=!!s.dance&&!s.empty;
     if(driver.visible){
@@ -193,7 +193,7 @@ export function makeRatrac(mount,shadow,sun,land){
       poseDriver({...s,cab:true});
     }
     root.rotation.set(Math.atan(gx*a-gz*b),0,Math.atan(gx*b+gz*a));
-    const ground=offset=>land.height(s.x-offset*a,s.z+offset*b)-s.y+offset*Math.sin(root.rotation.x);
+    const ground=offset=>(land.height(s.x-offset*a*1.5,s.z+offset*b*1.5)-s.y)/1.5+offset*Math.sin(root.rotation.x);
     blade.position.y=ground(-3.28)+.68*(1-(s.lift||0));
     mill.position.y=ground(3.06);
     beacon.material.emissive.setHex(0xff7200);
@@ -201,7 +201,7 @@ export function makeRatrac(mount,shadow,sun,land){
     const half=3.6+.53*Math.PI;
     belts.forEach((belt,j)=>{
       for(let i=0;i<44;i++){
-        const u=T.MathUtils.euclideanModulo(2*half*i/44+(s.trackTravel||0)+(2*j-1)*s.heading*1.36,2*half);
+        const u=T.MathUtils.euclideanModulo(2*half*i/44+(s.trackTravel||0)/1.5+(2*j-1)*s.heading*1.36,2*half);
         const t=u%half,side=u<half?1:-1,angle=Math.max(0,t-3.6)/.53;
         cleat.position.set((2*j-1)*1.36,.58-side*.53*Math.cos(angle),side*(Math.min(t,3.6)-1.8+.53*Math.sin(angle)));
         cleat.rotation.x=-angle;cleat.updateMatrix();belt.setMatrixAt(i,cleat.matrix);

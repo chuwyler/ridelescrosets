@@ -17,8 +17,8 @@ export function snowWorks(land){
     if(!s.pass)tracks.push(s.pass=[]);
     s.pass.push([x,z]);
     land.onGroom?.(s.pass);
-    patch(x,z,4,(i,u,v)=>{
-      if(u*u+v*v>10)return;
+    patch(x,z,5,(i,u,v)=>{
+      if(u*u+v*v>22.5)return;
       snow.set(i,heading);
       land.printSnow?.(i,heading);
     });
@@ -30,8 +30,8 @@ export function snowWorks(land){
     // Distribute the extra half-load over the same footprint. Carry half
     // decimetres across cells so rounding affects the whole pile only once.
     let remainder=.5;
-    patch(x+5*d,z-5*c,6,(i,u,v)=>{
-      const cross=(u*c+v*d)/4.3,along=(u*d-v*c)/3.7;
+    patch(x+7.5*d,z-7.5*c,9,(i,u,v)=>{
+      const cross=(u*c+v*d)/6.45,along=(u*d-v*c)/5.55;
       const n=Math.round(10*s.load*Math.max(0,1-cross*cross-along*along)**2);
       if(!n)return;
       const base=grid[i];

@@ -46,6 +46,7 @@ export function exitPath(up){
 }
 export function stepTram(land,s,dt){
   const ride=s.tram;
+  const before=[s.x,s.y+s.air,s.z];
   s.t+=dt;
   if(ride.exit!=null){
     ride.exit+=dt;
@@ -61,6 +62,7 @@ export function stepTram(land,s,dt){
     const end=land.height(x+dir*run,z-(ride.up?0:3));
     const floor=deck+(end-deck)*clamp((along-5)/(run-5));
     s.y=ground;s.air=Math.max(0,floor-ground);
+    ride.velocity=Math.hypot(s.x-before[0],s.y+s.air-before[1],s.z-before[2])/dt;
     ride.stride=clamp((run-along)*2);
     ride.fit=clamp((dist-run-4.6)/7);
     if(ride.fit===1){
@@ -72,6 +74,7 @@ export function stepTram(land,s,dt){
   const t=s.t+s.tramOffset,p=cabin(t,ride.lane);
   s.x=p.x;s.z=p.z;s.y=land.height(p.x,p.z);s.air=p.y-7.85-s.y;
   s.heading=s.course=ride.up?-1.545:1.596;
+  ride.velocity=dt?Math.hypot(s.x-before[0],s.y+s.air-before[1],s.z-before[2])/(dt*ride.speed):0;
   ride.remaining=Math.max(0,ride.arrival-t);
   if(t>=ride.arrival+1.5){ride.exit=0;ride.speed=1}
 }

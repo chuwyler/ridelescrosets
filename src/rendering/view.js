@@ -440,6 +440,12 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
     const contactDepth=preview?Math.min(settle,current==='board'?.019:.042):settle;
     const depth=!s.tram&&!s.chair&&contactDepth&&holdsSnow(land,x,z)?contactDepth:0;
     mount.position.set(x,y+pose.air-depth,z);mount.rotation.y=-heading+(s.spinAngle||0);
+    if(s.chair&&land.chairs[s.chair.id].name==="Crosets"){
+      // Centre the rider on an inner cushion as the eight-seater picks them up.
+      const offset=.28*(s.seated??0);
+      mount.position.x+=offset*Math.cos(heading);
+      mount.position.z+=offset*Math.sin(heading);
+    }
     const visualScale=current==='ski'||current==='board'?opt.riderSize:1;
     mount.scale.setScalar(visualScale);
     // Restore the unrotated terrain fit before solving the next frame.
@@ -452,7 +458,7 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
       if(current==='speed')animate({...pose,stance},dt);
       else poleTips=animate(origin,0,stance.pitch,stance.roll,{...pose,stance});
     }else if(current==='foot'||s.chair)animate(pose);
-    else if(current==='ratrac'){halfTrack=1.36;animate(pose)}
+    else if(current==='ratrac'){halfTrack=2.04;animate(pose)}
     else if(current==='sled'){halfTrack=.56;animate(pose)}
     else animate(pose,dt,s,packed);
     if(s.switched&&(current==='ski'||current==='board')){
@@ -497,12 +503,12 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
     if(s.transfer){
       const {side,cat,progress:t}=s.transfer,p=s.parked;
       const a=Math.sin(p.heading),b=Math.cos(p.heading);
-      const r=cat?6.6:3.7,back=cat?3:2.4;
+      const r=cat?9.9:3.7,back=cat?4.5:2.4;
       const cx=p.x+side*r*b-a*back,cz=p.z+side*r*a+b*back;
       const weight=T.MathUtils.smoothstep(t,0,.19)*(1-T.MathUtils.smoothstep(t,.78,1));
       const aim=new T.Vector3();
       camera.getWorldDirection(aim).multiplyScalar(r).add(camera.position);
-      camera.position.lerp(new T.Vector3(cx,Math.max(land.height(cx,cz)+1.5,p.y+(cat?4:2)),cz),weight);
+      camera.position.lerp(new T.Vector3(cx,Math.max(land.height(cx,cz)+1.5,p.y+(cat?6:2)),cz),weight);
       camera.lookAt(aim.lerp(new T.Vector3(x,y+.88,z),weight));
     }
     if(s.chair){
