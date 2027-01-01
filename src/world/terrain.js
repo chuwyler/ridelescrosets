@@ -101,7 +101,10 @@ export function terrain(deltas,horizon,water,canopy,features,prepare,border){
     const rings=[[[-13,-d/2],[13,-d/2],[13,d/2],[-13,d/2]].map(([u,v])=>[x+c*(u-v),z+c*(u+v),y])];
     huts.push({x,z,w:26,d,y,a:-Math.PI/4,c,s:-c,rings});
   }
-  const hutsAt=hutIndex(huts);
+  // Stationary metre-gauge railcar beside the Champéry platform.
+  const train={x:5197.46,z:4115,w:2.74,d:18.2,a:0,c:1,s:0,y:height(5197.46,4115)+4};
+  train.rings=[[[-1.37,-9.1],[1.37,-9.1],[1.37,9.1],[-1.37,9.1]].map(([a,b])=>[train.x+a,train.z+b,train.y])];
+  const hutsAt=hutIndex([...huts,train]);
   function building(x,z,clearance=false){
     return hutsAt(x,z).some(b=>{
       const u=x-b.x,v=z-b.z;
@@ -163,7 +166,7 @@ export function terrain(deltas,horizon,water,canopy,features,prepare,border){
   for(const lift of lifts)if(lift.id===8216335)Object.defineProperty(lift,'supports',{
     value:spans.slice(1,3).map(([x,y,z])=>[x,z,y-height(x,z)]),configurable:true
   });
-  const sweep=collider(huts,poles,trees,null,height,hutsAt);
+  const sweep=collider([...huts,train],poles,trees,null,height,hutsAt);
   const land={expanded,chairs,wallBases,streets,packed:(x,z)=>lake(x,z)?1:packedAt(groom,x,z),height,far,horizon,slope,lake,trees,scatter,canopy,obstacle,buildings,lifts,roofs,groom,dem,water,sweep};
   land.planachaux=buildings[roofs.findIndex(r=>r.id===274573448)];
   if(features.woodland50)land.woodland50=features.woodland50;
@@ -185,6 +188,9 @@ export function terrain(deltas,horizon,water,canopy,features,prepare,border){
   const spruce=trees[terraceCell];
   if(spruce && Math.hypot(spruce.x-2013.81,spruce.z-4085.15)<1)trees[terraceCell]=undefined;
   for(const [i,t] of trees.entries())if(t&&Math.hypot(t.x-2348,t.z-3818)<19)trees[i]=undefined;
+  // The surveyed switch approach runs through one generated spruce.
+  const trackCell=334*500+430;
+  if(trees[trackCell]&&Math.hypot(trees[trackCell].x-5168.15,trees[trackCell].z-4013.95)<2)trees[trackCell]=undefined;
   land.guides=courseGuides(land);
   return land;
 }

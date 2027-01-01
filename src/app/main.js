@@ -146,7 +146,7 @@ async function init(){
   el('halfSpin').onclick=()=>spin(180);
   function park(){
     if(mode==="ski"&&!race?.active&&(sport==="ski"||sport==="board")){
-      if(s.tram){s.tram.speed=s.tram.speed===1?10:1;hud();return}
+      if(s.tram){if(s.tram.exit!=null)return;s.tram.speed=s.tram.speed===1?10:1;hud();return}
       if(boardTram(land,s)){trick=false;fx.stopGulp();release();hud();return}
       const line=pickup(s);
       if(s.tow)unhook(s);else if(line)hook(s,line);else return;
@@ -324,14 +324,14 @@ async function init(){
       el("altitude").hidden=!s.chair&&!s.tram;
       if(s.tram){
         const t=Math.ceil(s.tram.remaining);
-        reading('altitude',(s.tram.up?'Croix de Culet':'Champéry')+' · '+Math.round(s.y+s.air)+' m · '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
+        reading('altitude',s.tram.exit!=null?(s.tram.fit>0?'Fastening bindings':'Walking to the snow'):(s.tram.up?'Croix de Culet':'Champéry')+' · '+Math.round(s.y+s.air)+' m · '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
       }
       if(s.chair)reading("altitude",land.chairs[s.chair.id].name+" · "+(s.t<s.chair.start?"Next chair in "+Math.ceil(s.chair.start-s.t)+" s":Math.round(s.y+s.air)+" m ASL"));
     }
     if(sport==="ski"||sport==="board"){
       const line=pickup(s),button=el("park");
       const stop=platform(s);
-      button.hidden=!!race?.active||!(line||s.tow||s.tram||stop);
+      button.hidden=s.tram?.exit!=null||!!race?.active||!(line||s.tow||s.tram||stop);
       if(!button.hidden){reading("park",s.tram?(s.tram.speed===1?'10× · E':'1× · E'):stop?(stop==='up'?'Ride up · E':'Ride down · E'):s.tow?"Let go · E":line.type+" · E");button.title=button.textContent}
     }
     if(sport==='flight')reading('altitude',Math.round(s.y+s.air)+' m ASL');

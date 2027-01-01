@@ -12,6 +12,18 @@ export function makeWalker(mount,shadow,sun,land,gear){
   if(board){
     snowboardHardware(board,mesh,group,shadow);
   }
+  const luggage=gear?null:group(root);
+  let carriedBoard,carriedSkis;
+  if(luggage){
+    carriedBoard=group(luggage);carriedSkis=group(luggage);
+    const boots=snowboardHardware(carriedBoard,mesh,group);
+    for(const boot of boots.values())boot.visible=false;
+    for(const d of [-1,1]){
+      box(carriedSkis,0x17283b,d*.15,0,0,.12,.04,1.7);
+      box(carriedSkis,0xff8400,d*.15,.025,-.86,.12,.05,.18).rotation.x=.32;
+      for(const k of [-1,1])box(carriedSkis,0x485969,d*.15,.06,k*.16,.105,.07,.09);
+    }
+  }
   const sides=[-1,1].map(d=>{
     const l=limbs(d),boot=board?null:box(root,0x17212a,0,0,0,.17,.16,.31,.045);
     if(gear==='ski'){
@@ -24,8 +36,16 @@ export function makeWalker(mount,shadow,sun,land,gear){
     return (s,w,t,stride,phase)=>{
       const z=d*.29*stride*Math.sin(phase),x=d*.15;
       const c=Math.cos(s.heading),a=Math.sin(s.heading);
-      const y=gear||s.cab||s.transfer?0:land.height(s.x+x*c-z*a,s.z+x*a+z*c)-s.y;
+      const y=gear||s.tram||s.cab||s.transfer?0:land.height(s.x+x*c-z*a,s.z+x*a+z*c)-s.y;
       boot?.position.set(x,.09+y+.14*stride*Math.max(0,d*Math.cos(phase)),z-.05);
+      if(s.tram){
+        const f=s.tram.fit||0,step=T.MathUtils.smoothstep(f,d<0?.24:.55,d<0?.48:.8);
+        boot.position.y+=.14*Math.sin(step*Math.PI)+.04*step;
+        if(s.sport==='board'){
+          boot.position.lerp(v(0,boot.position.y,d*.28),step);
+          boot.rotation.y=step*(-Math.PI/2-d*.265);
+        }else boot.rotation.y=0;
+      }else if(boot)boot.rotation.y=0;
       if(s.transfer){
         const {progress:t,side,cat}=s.transfer;
         const ease=(a,b)=>T.MathUtils.smoothstep(t,a,b);
@@ -61,6 +81,13 @@ export function makeWalker(mount,shadow,sun,land,gear){
         if(cat&&d===side)hand.x+=.19*s.transfer.door;
       }
       if(gear)hand.lerp(v(.23*d,.72,-.34),s.seated);
+      if(s.tram){
+        const f=s.tram.fit||0;
+        const reach=Math.sin(Math.PI*T.MathUtils.smoothstep(f,d<0?.13:.43,d<0?.66:.99));
+        if(d>0)hand.lerp(v(.39,.83,-.1),1-T.MathUtils.smoothstep(f,0,.34));
+        hand.lerp(boot.position.clone().add(v(.02,.08,0)),reach);
+        elbow.lerp(sh.clone().lerp(hand,.48).add(v(.09*d,0,-.14)),reach);
+      }
       const raise=w||(d>0?s.fist||0:0);
       hand.lerp(sh.clone().add(v(.2*d,.46+.09*Math.cos(t+d*.65),-.1)),raise);
       elbow.lerp(sh.clone().add(v(.28*d,.17,.04)),raise);
@@ -69,7 +96,7 @@ export function makeWalker(mount,shadow,sun,land,gear){
     };
   });
   return s=>{
-    const w=s.dance||0,t=s.beat||0,stride=gear?0:s.transfer?.stride??(s.cab?0:Math.min(1,s.v)),phase=s.transfer?.phase??s.travel*5;
+    const w=s.dance||0,t=s.beat||0,stride=gear?0:s.tram?s.tram.stride||0:s.transfer?.stride??(s.cab?0:Math.min(1,s.v)),phase=s.tram?(s.tram.exit||0)*9:s.transfer?.phase??s.travel*5;
     body.position.set(.065*w*Math.sin(t),.91-.09*w*Math.abs(Math.sin(t))+.036*stride*Math.cos(2*phase),0);
     body.rotation.set(-.1,.17*w*Math.sin(t),-.17*w*Math.cos(t));
     if(s.transfer){
@@ -82,6 +109,17 @@ export function makeWalker(mount,shadow,sun,land,gear){
     if(gear){
       body.position.y=.91-.285*s.seated;
       if(board)board.position.set(-.18*s.seated,.005,-.36*s.seated);
+    }
+    if(luggage){
+      luggage.visible=!!s.tram;
+      if(s.tram){
+        const f=s.tram.fit||0,u=T.MathUtils.smoothstep(f,0,.28);
+        carriedBoard.visible=s.sport==='board';carriedSkis.visible=!carriedBoard.visible;
+        luggage.position.set(.4*(1-u),.99-.95*u,-.08*(1-u));
+        luggage.rotation.x=(1-u)*1.48;
+        const bend=T.MathUtils.smoothstep(f,0,.26)*(1-T.MathUtils.smoothstep(f,.82,1));
+        body.position.y-=.36*bend;body.rotation.x-=1.05*bend;
+      }
     }
     head.rotation.x=.12*w*Math.sin(t);
     for(const update of sides)update(s,w,t,stride,phase);

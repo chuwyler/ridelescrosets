@@ -1,5 +1,6 @@
+import {railway} from './rail.js';
 import * as T from 'three';
-import {cabin,spans} from '../world/tram.js';
+import {cabin,spans,exitPath} from '../world/tram.js';
 
 const grey=0x88959c,iron=0x36424c,black=0x151c24,white=0xf6f8ff,red=0xc20b23,
   concrete=0x96958e,brown=0x50413d,amber=0xffb71a;
@@ -73,15 +74,44 @@ function tower(scene,land,[x,y,z]){
   finish();
 }
 
-function station(scene,[x,y,z],top){
+function station(scene,[x,y,z],top,land){
   const {box,beam,label,finish}=assembly(scene,x,y-8,z);
   const f=top?1:-1,L=top?13:16;
-  box(concrete,0,-.44,0,2*L,.85,21);
-  box(concrete,-f*6,-10,0,2*L-12,20,19);
-  box(iron,-f*(L-.2),6,0,.4,12,20);
+  // Split the slab around the sloping pedestrian aisle.
+  const {run,dir,deck}=exitPath(top);
+  const drop=deck-land.height(x+dir*run,z-(top?0:3));
+  const walk=t=>[dir*t,.08-drop*Math.max(0,t-5)/(run-5),top?0:-3*T.MathUtils.smoothstep(t,8,16)];
+  for(let i=5;i<run;i+=.25){
+    const [u,h,v]=walk(i+.125);
+    box(concrete,u,h-.04,v,.26,.23,3.16);
+    for(const a of [-1,1]){
+      if(i>=run-2)continue;
+      if(i%1===0)box(grey,u,h+.55,v+1.49*a,.06,1,.06);
+      box(iron,u,h+1.05,v+1.49*a,.28,.08,.08);
+    }
+  }
+  for(let i=-L;i<5;i+=.5){
+    box(concrete,dir*(i+.25),-.44,0,.5,.85,21);
+    box(0x939da1,dir*(i+.25),.05,0,.49,.2,5.4);
+  }
+  for(const a of [-1,1]){
+    box(concrete,dir*(L+5)/2,-.44,a*7.5,L-5,.85,6);
+    box(iron,dir*(L-.2),6,a*7.5,.4,12,5);
+    box(iron,dir*(L-.2),8,0,.4,8,10);
+    for(let i=-L;i<5;i+=.5)box(amber,dir*i,.155,2.4*a,.32,.02,.13);
+    for(let i=-L;i<4;i+=1.5){
+      box(grey,dir*i,9.7,a*5.42,.06,1.1,.06);
+      box(iron,dir*i,10.2,a*5.42,1.55,.06,.06);
+    }
+    for(let k=0;k<14;k++)box(0x8b9196,f*L,.7,a*(.08+k*.18),.045,1.25,.045);
+    box(grey,f*L,1.36,a*1.25,.1,.1,2.56);
+  }
+  label('SORTIE   →',dir*(L-.44),3.6,top?0:-3,3.6,.66,f*Math.PI/2,'#126659');
+  box(concrete,-f*6,-12,0,2*L-12,17,19);
+
   box(brown,0,12,0,2*L+1,.55,21.8);
   box(white,0,12.42,0,2*L+1.25,.42,22);
-  box(grey,0,.05,0,2*L, .2,5.4);
+
   for(const a of [-1,1]){
     const side=a*Math.PI/2;
     box(brown,0,7,a*10,2*L,10,.36);
@@ -104,16 +134,23 @@ function station(scene,[x,y,z],top){
       box(white,j,10.24,a*7,1.5,.1,.38);
     }
     for(const b of [2.55,8.35]){
-      for(let i=-L;i<=L;i+=1.25)if(Math.abs(i)>2)box(grey,i,.72,a*b,.07,1.3,.07);
-      for(const h of [.55,1.35])for(const s of [-1,1])box(grey,s*(L+2)/2,h,a*b,L-2,.07,.07);
-      box(amber,0,.2,a*b,L*2,.045,.12);
+      for(let i=-L;i<=L;i+=1.25)if(Math.abs(i)>2&&i*dir<5)box(grey,i,.72,a*b,.07,1.3,.07);
+      for(const h of [.55,1.35])for(const s of [-1,1])if(s!==dir)box(grey,s*(L+2)/2,h,a*b,L-2,.07,.07);
+      box(amber,-dir*(L-5)/2,.2,a*b,L+5,.045,.12);
     }
-    for(let j=0;j<4;j++)box(black,-f*(L-.46),1.6,a*(j*2+1),.1,2.9,1.9);
+    for(let j=3;j<5;j++)box(black,-f*(L-.46),1.6,a*(j*2+1),.1,2.9,1.9);
   }
   label(top?'CROIX DE CULET   1 937 m':'CHAMPÉRY    1 050 m',f*L,11.1,0,14,1.42,f*Math.PI/2,'#282930');
   label(top?'↓  CHAMPÉRY':'↑  CROIX DE CULET',f*3,4.3,0,5,1,f*Math.PI/2,'#172833');
   box(iron,f*3,7,0,.16,4,.16);
   if(!top){
+    for(const a of [-1,1]){
+      label('Téléphérique',0,9,a*10.34,10,1.4,a>0?0:Math.PI,'#433933');
+      label('Croix-de-Culet',0,5,a*10.34,10,1.3,a>0?0:Math.PI,'#433933');
+      if(a>0)box(0xe5b830,1,4,9.45,5,3,.13);
+      beam(grey,[f*L,0,8*a],[f*L,3,5*a],.14);
+      beam(grey,[f*L,0,2.7*a],[f*L,3,5*a],.14);
+    }
     box(red,f*10,7,0,1.8,1.7,2);
     box(black,f*10,7.25,0,1.84,.73,2.04);
     for(const a of [-1,1])beam(grey,[f*10,7.8,a*.8],[f*10,11.7,0],.11);
@@ -131,24 +168,36 @@ function vehicle(scene,lane){
   box(red,0,2.72,0,8.4,.26,3.57);
   box(white,0,2.89,0,8.23,.12,3.45);
   box(iron,0,3,0,2,.2,1.35);
-  const pane=new T.Mesh(new T.BoxGeometry(8.13,1.65,3.37),glass);
-  pane.position.y=1.79;g.add(pane);
+  function windowPane(parent,x,y,z,w,d){
+    const pane=new T.Mesh(new T.BoxGeometry(w,1.55,d),glass);
+    pane.position.set(x,y,z);parent.add(pane);
+  }
+  for(const a of [-1,1]){
+    windowPane(g,a*4.07,1.8,0,.03,3.35);
+    for(const b of [-1,1])windowPane(g,a*2.49,1.8,b*1.69,3.14,.03);
+  }
   const doors=[];
   for(const a of [-1,1]){
     box(red,a*4.09,.58,0,.14,.93,3.42);
-    box(red,a*4.09,1.82,0,.12,1.58,.1);
+    for(const b of [-1,1]){
+      box(black,a*4.09,1.82,b*.57,.11,1.58,.066);
+      box(red,a*4.115,1.82,b*1.68,.14,1.68,.13);
+      box(white,0,2.57,b*1.777,8.22,.135,.09);
+      for(let k=-8;k<=8;k++)box(iron,k*.47,a>0?2.57:.17,b*1.83,.025,.025,.025);
+    }
     box(white,0,.17,a*1.74,8.3,.13,.1);
     box(black,0,2.52,a*1.74,8.25,.09,.08);
     box(grey,0,1.31,a*1.56,8,.048,.05);
     box(grey,a*2.4,3.03,0,1.2,.15,1.04);
     for(let i=-4;i<=4;i++)box(iron,a*2.4+i*.11,3.12,0,.055,.05,.84);
-    label('Champéry',a*4.17,.77,0,3.22,.44,a*Math.PI/2);
-    label('Planachaux',a*4.17,.37,0,3.22,.35,a*Math.PI/2);
+    label('Champéry     1050 m',a*4.17,.77,0,3.22,.44,a*Math.PI/2);
+    label('Planachaux  2000 m',a*4.17,.37,0,3.22,.35,a*Math.PI/2);
     for(const b of [-1,1]){
       box(white,a*4.06,1.44,b*1.7,.17,2.57,.15);
       box(red,a*2.49,.62,b*1.69,3.15,.84,.15);
       for(const u of [1,2,3])box(red,a*u,1.82,b*1.71,.09,1.64,.1);
       const door=assembly(g);
+      windowPane(door.g,0,1.79,0,.92,.035);
       door.box(red,0,.6,0,.96,.9,.14);
       door.box(white,-a*.42,1.47,0,.09,2.47,.16);
       door.box(iron,0,2.54,0,.93,.12,.13);
@@ -161,6 +210,12 @@ function vehicle(scene,lane){
   beam(grey,[-.5,3.48,0],[.4,8,0],.59,.53);
   beam(iron,[-.18,3.48,0],[.65,8,0],.11,.56);
   box(grey,0,5.9,0,.92,.63,.62);
+  for(let j=0;j<14;j++)box(iron,-.84+j*.059,3.55+j*.29,0,.08,.055,.6);
+  for(const b of [-1,1]){
+    beam(iron,[-.84,3.53,b*.27],[-.04,7.57,b*.27],.055);
+    beam(grey,[0,3.54,0],[2.86,3.48,b*.74],.12);
+    for(let i=-3;i<=3;i++)box(grey,i,2.45,0,.055,.06,3.3);
+  }
   const truck=assembly(g,.4,8,0);
   truck.box(iron,0,.23,0,5.2,.21,.94);
   for(const b of [-1,1])for(let i=-4;i<=4;i++){
@@ -178,7 +233,8 @@ function vehicle(scene,lane){
   };
 }
 export function tramScene(scene,land){
-  station(scene,spans[0],false);station(scene,spans[3],true);
+  railway(scene,land,assembly);
+  station(scene,spans[0],false,land);station(scene,spans[3],true,land);
   for(const p of spans.slice(1,3))tower(scene,land,p);
   const cars=[vehicle(scene,1),vehicle(scene,-1)];
   return s=>{for(const update of cars)update((s.t||0)+(s.tramOffset||0))};

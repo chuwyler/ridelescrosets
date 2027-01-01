@@ -414,7 +414,7 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
     const {x,z,y,air,heading}=s;
     setTime(s.hour,s.date);
     if(parkedModel&&!s.parked){scene.remove(parkedModel);parkedModel=null}
-    select(s.chair?'seat-'+s.sport:(s.sport??'ski'));
+    select(s.tram?'foot':s.chair?'seat-'+s.sport:(s.sport??'ski'));
     if(s.parked){
       const vehicle=prepare(s.parked.sport),p=s.parked;
       if(parkedModel!==vehicle.mount){
@@ -438,7 +438,7 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
     // sheet or sinking the pole baskets too far into the snow.
     const settle=preview&&!s.summitPreview?0:immersion(s,packed,opt.sink,opt);
     const contactDepth=preview?Math.min(settle,current==='board'?.019:.042):settle;
-    const depth=!s.chair&&contactDepth&&holdsSnow(land,x,z)?contactDepth:0;
+    const depth=!s.tram&&!s.chair&&contactDepth&&holdsSnow(land,x,z)?contactDepth:0;
     mount.position.set(x,y+pose.air-depth,z);mount.rotation.y=-heading+(s.spinAngle||0);
     const visualScale=current==='ski'||current==='board'?opt.riderSize:1;
     mount.scale.setScalar(visualScale);
@@ -514,7 +514,15 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
       camera.position.set(cx,Math.max(land.height(cx,cz)+1.5,alt+2.15),cz);
       camera.lookAt(x,alt+.87+.36*liftView,z);
     }
-    if(s.tram){
+    if(s.tram?.exit!=null){
+      const {up,lane,exit,fit}=s.tram,dir=up?-1:1;
+      const w=T.MathUtils.smoothstep(exit,.15,1.85);
+      const side=T.MathUtils.smoothstep(fit||0,0,.36);
+      const cx=x-dir*(5-5.7*side),cz=z-(up?lane:1)*(1.1+2.3*side);
+      const start=new T.Vector3(x-dir*31,y+air+6,z-lane*3.1);
+      camera.position.copy(start.lerp(new T.Vector3(cx,Math.max(land.height(cx,cz)+1.5,y+air+2.35+.6*side),cz),w));
+      camera.lookAt(x,y+air+1+3*(1-w)-.41*side,z-lane*4.6*(1-w));
+    }else if(s.tram){
       // Look through the open portal near each dock, out over the valley in transit.
       const lane=s.tram.lane,near=x>5100?1:x<3290?-1:0;
       const fade=1-T.MathUtils.smoothstep(Math.min(5172-x,x-3217),14,68);

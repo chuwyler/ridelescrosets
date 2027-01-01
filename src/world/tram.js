@@ -39,16 +39,39 @@ export function boardTram(land,s){
   stepTram(land,s,0);
   return true;
 }
+// The centre aisle leads through the back wall and down to the snow.
+export function exitPath(up){
+  const x=up?3217:5172,z=up?4075:4124,dir=up?-1:1;
+  return {x,z,dir,deck:up?1942.15:1038.15,run:up?16:20};
+}
 export function stepTram(land,s,dt){
   const ride=s.tram;
   s.t+=dt;
+  if(ride.exit!=null){
+    ride.exit+=dt;
+    const {x,z,dir,deck,run}=exitPath(ride.up);
+    const dist=ride.exit*2.25,along=Math.min(run,Math.max(0,dist-4.6));
+    const turn=clamp((dist-3.8)/1.6);
+    s.heading=s.course=(ride.lane>0?0:-Math.PI)*(1-turn)+dir*Math.PI/2*turn;
+    if(ride.lane<0&&!ride.up)s.heading=s.course=Math.PI*(1-turn)+Math.PI/2*turn;
+    s.x=x+dir*along;
+    const bend=clamp((along-8)/8);
+    s.z=z+ride.lane*Math.max(0,4.6-dist)-(ride.up?0:3*bend*bend*(3-2*bend));
+    const ground=land.height(s.x,s.z);
+    const end=land.height(x+dir*run,z-(ride.up?0:3));
+    const floor=deck+(end-deck)*clamp((along-5)/(run-5));
+    s.y=ground;s.air=Math.max(0,floor-ground);
+    ride.stride=clamp((run-along)*2);
+    ride.fit=clamp((dist-run-4.6)/7);
+    if(ride.fit===1){
+      Object.assign(s,{safeX:s.x,safeZ:s.z,air:0,tram:null,jumpHeld:true,v:0,previousSpeed:0});
+    }
+    return;
+  }
   s.tramOffset+=dt*(ride.speed-1);
   const t=s.t+s.tramOffset,p=cabin(t,ride.lane);
-  s.x=p.x;s.z=p.z;s.y=land.height(p.x,p.z);s.air=p.y-7.9-s.y;
+  s.x=p.x;s.z=p.z;s.y=land.height(p.x,p.z);s.air=p.y-7.85-s.y;
   s.heading=s.course=ride.up?-1.545:1.596;
   ride.remaining=Math.max(0,ride.arrival-t);
-  if(t>=ride.arrival+2){
-    const {x,z,heading}=ride.up?{x:3150,z:4067,heading:270}:{...valley,heading:270};
-    Object.assign(s,{x,z,y:land.height(x,z),safeX:x,safeZ:z,air:0,heading:heading*Math.PI/180,course:heading*Math.PI/180,tram:null,jumpHeld:true});
-  }
+  if(t>=ride.arrival+1.5){ride.exit=0;ride.speed=1}
 }

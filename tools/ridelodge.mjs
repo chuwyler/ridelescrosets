@@ -44,6 +44,9 @@ const land=terrain(...arrays,features,world=>forestFill(world,settings.forestFil
   // Golden values captured from the 6 km release 1c45af1, before adding the border.
   if(hash(land.dem)!=='933be4526719eabf388896f8e4ddcf7223b198a083b9c49d7d193bb3f171fd19')throw Error('Original shaped heights changed');
   const objects=[mountain.starts,land.lifts,land.roofs,land.trees.map(t=>t&&[t.x,t.z,t.h])];
+  // Compare the rest of the forest against the original, allowing only the track clearance.
+  if(land.trees[334*500+430])throw Error('Tree on Champéry switch');
+  objects[3][334*500+430]=[5168.633187772706,4014.7659074887633,7.625638784281909];
   if(hash(JSON.stringify(objects))!=='6afa01bf83c925a11d06fecb563a05238b5fc431d32835194fd24161d2f28f85')throw Error('Start, lift, roof or tree changed');
   const grid=land.expanded;
   if(grid.length!==3500**2)throw Error('Unexpected terrain size');
@@ -275,14 +278,26 @@ for(const sport of ['ski','board'])for(const speed of [1,10]){
   for(const up of [true,false]){
     if(!boardTram(land,s)||s.tram.up!==up||platform(s))throw Error('Boarding failed');
     s.tram.speed=speed;
-    let ticks=0;
-    while(s.tram&&ticks++<38000){
+    let ticks=0,walked=false,fastened=false;
+    while(s.tram&&ticks++<40000){
+      const before=[s.x,s.y+s.air,s.z];
       stepTram(land,s,1/120);
-      if(!s.tram)break;
+      if(s.tram?.exit!=null||!s.tram){
+        if(!(Math.hypot(s.x-before[0],s.y+s.air-before[1],s.z-before[2])<.05))throw Error('Exit discontinuity');
+        if(!s.tram)break;
+        walked||=s.tram.stride>0;
+        fastened||=s.tram.fit>.95;
+        continue;
+      }
       const t=s.t+s.tramOffset,p=cabin(t,s.tram.lane),q=cabin(t,-s.tram.lane);
-      if(Math.abs(p.d+q.d-length)>1e-6||Math.abs(s.y+s.air-p.y+7.9)>1e-6||s.x!==p.x||s.z!==p.z||!(s.air>0))throw Error('Tram synchronisation');
+      if(Math.abs(p.d+q.d-length)>1e-6||Math.abs(s.y+s.air-p.y+7.85)>1e-6||s.x!==p.x||s.z!==p.z||!(s.air>0))throw Error('Tram synchronisation');
     }
-    if(s.tram||s.sport!==sport||s.air||land.obstacle(s.x,s.z)||platform(s)!==(up?'down':'up'))throw Error('Tram exit');
+    if(!walked||!fastened||s.tram||s.sport!==sport||s.air||land.obstacle(s.x,s.z)||platform(s)!==(up?'down':'up'))throw Error('Tram exit');
   }
   console.log('Champéry round trip',sport,speed+'×');
 }
+
+const {rail,loop,crossing,siding}=await import('../src/world/rail.js');
+const joins=(line,p)=>line.some(([x,z])=>x===p[0]&&z===p[1]);
+if(!joins(rail,loop[0])||!joins(loop,crossing[0])||!joins(rail,crossing.at(-1))||!joins(loop,siding.at(-1)))throw Error('Disconnected railway');
+if(!land.obstacle(5197.46,4115)||!land.sweep(5194,4115,6,0,1036,0,true))throw Error('Train collision');

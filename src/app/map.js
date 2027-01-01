@@ -1,4 +1,5 @@
 import {tows} from "../world/ripaille.js";
+import {rail,loop,siding,crossing} from '../world/rail.js';
 import {valley} from '../world/tram.js';
 import {mountain} from '../world/region.js';
 import {startHeading} from '../world/start-heading.js';
@@ -71,6 +72,14 @@ export function relief({expanded:dem,canopy,water,roofs}){
   ctx.fillStyle='#667c91';
   ctx.setTransform(.25,0,0,.25,125,125);
   roadsOnMap(ctx);
+  ctx.save();
+  for(const line of [rail,loop,siding,crossing]){
+    ctx.beginPath();
+    for(const [x,z] of line)ctx.lineTo(x,z);
+    ctx.lineWidth=6;ctx.strokeStyle='#404c61';ctx.stroke();
+    ctx.setLineDash([9,7]);ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();ctx.setLineDash([]);
+  }
+  ctx.restore();
   for(const {rings} of roofs)for(const ring of rings){
     ctx.beginPath();for(const [x,z] of ring)ctx.lineTo(x,z);ctx.closePath();ctx.fill();
   }
