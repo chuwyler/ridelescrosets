@@ -4,12 +4,13 @@ set -euo pipefail
 set +x
 umask 077
 die(){ printf 'Stopped: %s\n' "$*" >&2; exit 1; }
-[[ $# == 1 && $1 == /*/ride ]] || die 'Usage: bash install.sh /absolute/path/to/ride'
+dest=${1-}
+while [[ $dest == */ ]]; do dest=${dest%/}; done
+[[ $# == 1 && $dest == /*/ride ]] || die 'Usage: bash install.sh /absolute/path/to/ride'
 (( EUID != 0 )) || die 'Use the hosting account, without sudo.'
 here=$(cd -- "$(dirname -- "$0")" && pwd -P)
 src=$here/docs
 [[ -f $src/api/index.php ]] || src=$here/ride
-dest=$1
 url=${RIDE_URL:-https://arrharrplanachaux.ch/ride}
 url=${url%/}
 [[ $url =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?/ride$ || $url =~ ^http://127\.0\.0\.1:[0-9]+/ride$ ]] || die 'Expected https://your-domain/ride'
