@@ -338,7 +338,16 @@ async function init(){
       status=land.chairs[s.chair.id].name;
       if(s.t<s.chair.start)status+=' · Next chair in '+Math.ceil(s.chair.start-s.t)+' s';
     }
-    reading('altitude',status?status+'\n'+metrics:metrics);
+    let nearest='',best=Infinity;
+    for(const {to:p} of land.room.players.values()){
+      const dx=p.x-s.x,dz=p.z-s.z,d=Math.hypot(dx,dz,p.y+p.air-s.y-s.air);
+      if(d>=best)continue;
+      best=d;
+      const turn=Math.atan2(dx,-dz)-s.heading;
+      const arrow='↑↗→↘↓↙←↖'[Math.round(turn*4/Math.PI)&7];
+      nearest=p.name+' · '+(d<2?'Right here':arrow+' '+Math.round(d)+' m');
+    }
+    reading('altitude',[status,metrics,nearest].filter(Boolean).join('\n'));
     if(sport==='ski'||sport==='board')el('halfSpin').hidden=el('spin').hidden=!!s.tram;
     if(sport==="ski"||sport==="board"){
       const line=pickup(s),button=el("park");
@@ -387,6 +396,16 @@ async function init(){
     ctx.strokeText('E',-ny,nx);ctx.fillText('E',-ny,nx);
     ctx.strokeText('S',-nx,-ny);ctx.fillText('S',-nx,-ny);
     ctx.strokeText('W',ny,-nx);ctx.fillText('W',ny,-nx);
+    for(const {to:p} of land.room.players.values()){
+      const dx=p.x-s.x,dz=p.z-s.z,d=Math.hypot(dx,dz);
+      ctx.save();
+      ctx.rotate(Math.atan2(dx,-dz)-s.heading);
+      ctx.translate(0,-Math.min(121,Math.max(45,d*.37)));
+      ctx.beginPath();
+      if(d>327){ctx.moveTo(0,-15);ctx.lineTo(12,10);ctx.lineTo(-12,10);ctx.closePath()}
+      else ctx.arc(0,0,11,0,2*Math.PI);
+      ctx.stroke();ctx.fillStyle='#39ffe1';ctx.fill();ctx.restore();
+    }
     ctx.beginPath();ctx.moveTo(0,-31);ctx.lineTo(21,23);ctx.lineTo(0,14);ctx.lineTo(-21,23);ctx.closePath();
     ctx.lineJoin='round';ctx.lineWidth=11;ctx.strokeStyle='#101b34';ctx.stroke();
     ctx.fillStyle='#ff6937';ctx.fill();ctx.lineWidth=5;ctx.strokeStyle='white';ctx.stroke();

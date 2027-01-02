@@ -6,7 +6,8 @@ import {paintJacket} from '../athletes/outfit.js';
 function label(){
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=80;
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
-  const tag=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}));
+  const tag=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,depthTest:false,fog:false}));
+  tag.renderOrder=1000;
   tag.write=name=>{
     const c=canvas.getContext('2d');
     c.clearRect(0,0,512,80);c.font='600 46px system-ui';c.textAlign='center';
@@ -88,9 +89,9 @@ export function sharedScene(scene,land,createActor,size){
       }else a.animate(s,dt,s,land.packed(s.x,s.z));
       a.fit?.(s,dt);a.binding.update(m);
       if(!names[i]){names[i]=label();scene.add(names[i])}
-      const tag=names[i++];tag.visible=true;
+      const tag=names[i++];tag.visible=Math.hypot(s.x-local.x,s.z-local.z)<300;
       if(tag.name!==s.name){tag.name=s.name;tag.write(s.name)}
-      tag.position.copy(m.position);tag.position.y+=sport==='ratrac'?5.5:2.6;
+      tag.position.copy(m.position);tag.position.y+=sport==='ratrac'?5.5:3.1;
       const w=Math.max(3,Math.min(22,.16*Math.hypot(s.x-local.x,s.z-local.z)));
       tag.scale.set(w,w/6.4,1);
     }

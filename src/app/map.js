@@ -410,6 +410,24 @@ export function planner(land,canvas,launch){
     }).addTo(map);
     info();
   }
+  const riders=new Map();
+  let riderTimer;
+  function updateRiders(){
+    for(const [id,mark] of riders)if(!land.room.players.has(id)){
+      mark.remove();riders.delete(id);
+    }
+    for(const [id,{to:p}] of land.room.players){
+      const pos=ll([p.x,p.z]);
+      if(!riders.has(id)){
+        const name=document.createElement('strong');
+        riders.set(id,L.circleMarker(pos,{radius:8,color:'#10233c',weight:3,fillColor:'#39ffe1',fillOpacity:1,interactive:false})
+          .addTo(map).bindTooltip(name,{permanent:true,direction:'top',offset:[0,-9]}));
+      }
+      const mark=riders.get(id);
+      mark.getTooltip().getContent().textContent=p.name;
+      mark.setLatLng(pos);
+    }
+  }
   function openRoute(s,points){
     showRuns();
     position=[s.x,s.z];
@@ -420,10 +438,19 @@ export function planner(land,canvas,launch){
     el('details').hidden=false;
     node.inert=false;
     el('details').scrollTop=0;
-    fit([s.x-850,s.z-850,s.x+850,s.z+850]);
+    const box=[s.x-850,s.z-850,s.x+850,s.z+850];
+    for(const {to:p} of land.room.players.values()){
+      box[0]=Math.min(box[0],p.x-180);box[1]=Math.min(box[1],p.z-180);
+      box[2]=Math.max(box[2],p.x+180);box[3]=Math.max(box[3],p.z+180);
+    }
+    fit(box);
+    updateRiders();riderTimer=setInterval(updateRiders,300);
     el('continueRun').focus({preventScroll:true});
   }
   function closeRoute(){
+    clearInterval(riderTimer);
+    for(const mark of riders.values())mark.remove();
+    riders.clear();
     position=null;
     track.remove();track=null;
     update();
