@@ -160,7 +160,7 @@ export function makeSled(mount,shadow,sun,land){
     rod(bars,point(.25,-.02,-.04),point(.391,-.04,-.08),.009,alloy);
     const l=limbs(d);
     for(const part of [l.shin,l.thigh,l.knee]){
-      part.material=part.material.clone();part.material.color.setHex(0xff8400);
+      part.material=part.material.clone();part.material.color.setHex(0xff8400);part.material.name="pants";
     }
     const knee=v(d*.32,.655,-.21);
     l.knee.position.copy(knee);

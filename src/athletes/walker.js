@@ -31,7 +31,7 @@ export function makeWalker(mount,shadow,sun,land,gear){
       box(boot,0xff8400,0,-.055,-.86,.12,.04,.18).rotation.x=.32;
     }
     for(const part of [l.shin,l.thigh,l.knee]){
-      part.material=part.material.clone();part.material.color.setHex(0xff8400);
+      part.material=part.material.clone();part.material.color.setHex(0xff8400);part.material.name="pants";
     }
     return (s,w,t,stride,phase)=>{
       const z=d*.29*stride*Math.sin(phase),x=d*.15;

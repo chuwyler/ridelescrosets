@@ -2,7 +2,6 @@ import {snowWorks} from '../physics/ratrac.js';
 
 export function multiplayer(land,fx,getState){
   const input=document.getElementById('nickname');
-  try{input.value=localStorage.rideName||''}catch{}
   const room=land.room={players:new Map(),rows:[],revision:0,status:'Solo',voice:''};
   let token='',cursor=0,epoch='',busy=false,failed=0,last=0,active=false;
   const cats=new Map();
@@ -31,7 +30,7 @@ export function multiplayer(land,fx,getState){
     const s=getState();
     if(!active||!s||busy||performance.now()<last||!token)return;
     busy=true;
-    const data={token,name:input.value.trim(),voice:room.voice,epoch,cursor,
+    const data={token,look:land.look,name:input.value.trim(),voice:room.voice,epoch,cursor,
       sport:s.chair?'seat-'+s.sport:s.tram||s.walk?.onFoot?'foot':s.sport,
       heading:s.heading%(Math.PI*2),ground:!s.tram&&!s.chair&&!s.tow&&!s.fall&&s.air<.12};
     for(const k of fields)data[k]=Math.round((s[k]||0)*1000)/1000;
@@ -84,7 +83,6 @@ export function multiplayer(land,fx,getState){
       input.value=input.value.trim();
       input.setCustomValidity(/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]{0,19}$/u.test(input.value)?'':'Enter a nickname beginning with a letter or number (1–20 characters).');
       if(!input.reportValidity())return false;
-      try{localStorage.rideName=input.value}catch{}
       return true;
     },
     join(){

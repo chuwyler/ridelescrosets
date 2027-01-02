@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {start} from '../physics/physics.js';
 import {makeStance} from '../athletes/stance.js';
-import {paintJacket} from '../athletes/outfit.js';
+import {dress} from '../athletes/outfit.js';
 
 function label(){
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=80;
@@ -71,9 +71,10 @@ export function sharedScene(scene,land,createActor,size){
       used.set(sport,index+1);
       if(!list[index]){
         const a=createActor(sport,true);a.stance=makeStance(land);
-        paintJacket(a.mount);scene.add(a.mount);list.push(a);
+        scene.add(a.mount);list.push(a);
       }
       const a=list[index],m=a.mount;
+      dress(a,to.look);
       const s={...start(land,to),...to};
       const t=from.sport===sport&&Math.hypot(from.x-to.x,from.z-to.z)<80?Math.min(1,(now-at)/250):1;
       for(const k of ['x','z','y','air','edge','t','v','fist','spinAngle','seated','beat'])s[k]=from[k]+(to[k]-from[k])*t;

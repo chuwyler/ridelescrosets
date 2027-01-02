@@ -30,7 +30,7 @@ import {equipmentPose,jumpPose} from "../athletes/equipment.js";
 import {daylight,defaultHour,defaultDate} from './daylight.js';
 import {forestLight,forestDelay} from './tree-shade.js';
 import {glassRider} from './glass.js';
-import {paintJacket} from '../athletes/outfit.js';
+import {paintJacket,dress} from '../athletes/outfit.js';
 import {optics} from './flare.js';
 import {sun,horizon,shadowRig,raceShadows,bodyShadowGLSL} from './sun.js';
 import * as T from 'three';
@@ -430,7 +430,8 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
       vehicle.transferring=!!s.transfer;
     }
     const actor=actors.get(current),jacket=s.jacket??'Ember';
-    if(actor.jacket!==jacket){
+    if(!state.race)dress(actor,land.look);
+    else if(actor.jacket!==jacket){
       paintJacket(mount,jacket);
       actor.jacket=jacket;
     }

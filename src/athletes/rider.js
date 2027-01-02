@@ -104,6 +104,7 @@ export function makeAthlete(scene,shadow,sunDirection,flight=false,touring=!flig
           outgoingLight+=vec3(1.,.55,.25)*rim*${m.userData.rimGain??.55}*smoothstep(0.,.035,worldKey.y);
           #include <opaque_fragment>`);
       };
+      if(c===bib)m.name='pants';
       if(c===orange||c===hem)m.name=c===orange?'jacket':'trim';
       mats.set(key,m);
     }

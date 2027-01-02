@@ -25,7 +25,7 @@ function pattern(scale) {
    g.computeVertexNormals()
    return g
  }
- return {strip,finish}
+ return {strip,finish,count:()=>xyz.length/3}
 }
 
 const {sin,cos,abs,PI}=Math, tau=PI*2
@@ -53,10 +53,12 @@ export function fitHelmet(mount) {
    return [(104+offset)*sin(a)*h,20+(125+offset)*y+(27*z+6)*h*h,4-(125+offset)*z*h]
  }
  const lat=[-.095,-.053,-.032,-.004,.027,.055,.19,.37,.56,.76,.97,1.17,1.36,1.505,PI/2]
+ const domeStart=shell.count()+5*36
  shell.strip(36,lat.length-1,(t,i)=>{
    const p=crown(t*tau,lat[i],[-6,-2,-1,2,2][i]??0)
    return [...p,[black,black,0x111115,0x303037,0x161619][i]??0x2a2a2e]
  })
+ const domeEnd=shell.count()
  // Recessed slots follow the curved dome.
  for(const side of [-1,1]){
    for(const [a,b,w,h] of [[.62,.30,.18,.045],[.87,.78,.21,.088],[.91,1.04,.23,.11],[2.08,.79,.24,.078],[2.42,.61,.19,.047]]){
@@ -101,6 +103,11 @@ export function fitHelmet(mount) {
  lens(shell,true)
  lens(shield,false)
  const hard=new Mesh(shell.finish(),new MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.1}))
+ hard.userData.tintHelmet=hex=>{
+   const c=new Color(hex),rgb=hard.geometry.attributes.color
+   for(let i=domeStart;i<domeEnd;i++)rgb.setXYZ(i,c.r,c.g,c.b)
+   rgb.needsUpdate=true
+ }
  hard.castShadow=hard.receiveShadow=true
  visor.geometry=shield.finish(false)
  // Surface normals follow the optical curve even at the nose cutout.

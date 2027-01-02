@@ -32,6 +32,8 @@
 <button data-sport="ratrac" aria-label="Ratrac" aria-pressed="false" title="Drive to groom. Space lowers or raises the blade."><svg viewBox="0 0 32 24"><path d="M5 14h15a4 4 0 0 1 0 8H5a4 4 0 0 1 0-8ZM3 14V9h7V4h10l3 10M15 4v6h7M24 17l5-1m1-6q-3 6 0 11M7 18h.1m5 0h.1m5 0h.1"/></svg><span class="long">Ratrac</span><span class="short">Ratrac</span></button>
 </div>
 
+<div id="jackets" role="radiogroup" aria-label="OpenSki jacket colors"><span>Presets</span>{{JACKETS}}</div>
+<div id="wardrobe"><label>Jacket<input type="color" id="coat" value="#b6d01a"></label><label>Pants<input type="color" id="pants" value="#ff8400"></label><label>Helmet<input type="color" id="helmetColor" value="#2a2a2e"></label><label><input type="checkbox" id="redHat">Smurf hat</label></div>
 <div id="timeRow"><label for="hour">Time</label><input id="hour" type="range" min="6" max="24" step="0.5" value="13" aria-label="Time of day" title="Swiss local time"><output for="hour" id="timeLabel" aria-hidden="true">13:00</output></div>
 <button id="mapToggle" disabled aria-busy="true" class="go" aria-expanded="false" aria-controls="details">Choose your start</button>
 <footer><button id="creditsButton" aria-haspopup="dialog" aria-controls="credits">About OpenSki</button><small id="version">v{{VERSION}}</small></footer>

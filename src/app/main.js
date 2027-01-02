@@ -1,3 +1,4 @@
+import {wardrobe} from "./wardrobe.js";
 import {multiplayer} from "./online.js";
 import {boardTram,stepTram,platform} from '../world/tram.js';
 import {boardChair,stepChair} from "../world/chairs.js";
@@ -240,6 +241,7 @@ async function init(){
     if(!waiting&&!el('help').hidden)el('help').animate([{opacity:1,offset:0},{opacity:1,offset:.88},{opacity:0}],7500);
   }
   const online=multiplayer(land,fx,()=>s);
+  wardrobe(land,preview.invalidate);
   ride.addEventListener("click",e=>{if(!online.valid())e.stopImmediatePropagation()},true);
   el("nickname").onkeydown=e=>{e.stopPropagation();if(e.key==="Enter")ride.click()};
   const plannerUI=planner(land,mapImage,(point,region,activity)=>{

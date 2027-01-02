@@ -19,7 +19,7 @@ const escape=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replace
 const link='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
 const fields={
   JACKETS:Object.entries(jackets).map(([name,[color]])=>
-    `<input type="radio" name="jacket" value="${escape(name)}" title="${escape(name)}" aria-label="${escape(name)}" style="--swatch:#${color.toString(16).padStart(6,'0')}"${name==='Ember'?' checked':''}>`
+    `<input type="radio" name="jacket" value="${escape(name)}" title="${escape(name)}" aria-label="${escape(name)}" style="--swatch:#${color.toString(16).padStart(6,'0')}">`
   ).join(''),
   PRIVACY:counts?'<h3>Privacy</h3><p>We count page loads, prompt copies, runs and play sessions. We keep separate daily totals by sport, country, device and source for 30 days. We also total multiplayer rooms, joins, races, rematches, rider starts and finishes for 30 days. These counts use no cookies or player IDs. Your tab remembers when you play and how you arrived. In a race, riders share names, colors, positions and times. Rooms last up to an hour. Cloudflare handles web requests, including IP addresses.</p><label hidden><input id="excludeCounts" type="checkbox"> Exclude this browser from counts</label>':'',
   VERSION:escape(JSON.parse(read('package.json')).version),

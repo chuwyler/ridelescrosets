@@ -24,7 +24,16 @@ function snapshot(array $in): array {
     if(!is_string($name)||!preg_match('/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]{0,19}$/uD',$name)||trim($name)!==$name)fail(422);
     $sport=$in['sport']??null;
     if(!in_array($sport,['ski','board','sled','ratrac','flight','speed','foot','seat-ski','seat-board'],true))fail(422);
-    $p=['name'=>$name,'sport'=>$sport];
+    $look=$in['look']??[];
+    if(!is_array($look))fail(422);
+    $colors=['coat'=>'#b6d01a','pants'=>'#ff8400','helmetColor'=>'#2a2a2e'];
+    foreach($colors as $key=>$default){
+        $color=$look[$key]??$default;
+        if(!is_string($color)||!preg_match('/^#[0-9a-f]{6}$/iD',$color))fail(422);
+        $colors[$key]=$color;
+    }
+    $colors['hat']=($look['hat']??false)===true;
+    $p=['name'=>$name,'sport'=>$sport,'look'=>$colors];
     foreach(['x'=>[-500,6500],'z'=>[-500,6500],'y'=>[0,8000],'heading'=>[-7,7],'v'=>[0,250]] as $k=>$range)
         $p[$k]=number($in[$k]??null,...$range);
     foreach(['air','t','travel','trackTravel','beat','spinAngle','course','vy'] as $k)$p[$k]=number($in[$k]??0,-1e7,1e7);

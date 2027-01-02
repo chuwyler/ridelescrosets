@@ -22,14 +22,14 @@ const orangePants=0xff8400
 export function fitPants(mount,seat,board){
  if(seat){
    seat.name='ski-seat'
-   seat.material.color.setHex(orangePants)
+   seat.material.name='pants';seat.material.color.setHex(orangePants)
  }
  const shell=mount.getObjectByName('shell')
  for(const knee of shell.parent.children){
    if(knee.isMesh&&knee.scale.x===.115&&knee.scale.y===.118){
      knee.visible=false
      knee.material=knee.material.clone()
-     knee.material.color.setHex(orangePants)
+     knee.material.name='pants';knee.material.color.setHex(orangePants)
    }
  }
  for(const rows of [shin,thigh]){
@@ -40,7 +40,7 @@ export function fitPants(mount,seat,board){
    // original boot clearance and calf outline in that frame.
    scale.x=upper?(board?1.055:cut[6]):board?cut[4]:cut[3]
    scale.z=upper?cut[7]:board?cut[3]:cut[4]
-   material.color.setHex(orangePants)
+   material.name='pants';material.color.setHex(orangePants)
    const {position:p,color}=geometry.attributes
    const n=p.count/17
    if(!Number.isInteger(n))return
