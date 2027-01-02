@@ -3,7 +3,7 @@ import engine from './engine.js';
 import {holdsSnow,loosePowder} from '../rendering/snow-contact.js';
 
 export function sound(land){
-  let motor,motorGain,vehicle;
+  const loops=new Map(),samplesByType=new Map();
   let ctx,volume,wind,edge,filter,edgeFilter,swish,swishFilter,enabled=true;
   const hut=land.buildings[land.roofs.findIndex(r=>r.id===274573448)];
   let music,track,playing,level=0;
@@ -49,6 +49,12 @@ export function sound(land){
     music=ctx.createGain();music.gain.value=0;music.connect(volume);
     if(hut&&CABIN_AUDIO)decodeCabin(Uint8Array.from(atob(CABIN_AUDIO),c=>c.charCodeAt(0)).buffer);
     else if(pending){decodeCabin(pending);pending=null}
+    else if(hut&&window.parent===window&&/^https?:$/.test(location.protocol)&&!location.hostname.endsWith('.github.io')){
+      fetch('./no_limit_custom.mp3',{redirect:'error'}).then(r=>{
+        if(!r.ok)throw Error();
+        return r.arrayBuffer();
+      }).then(decodeCabin).catch(()=>console.warn('Cabin audio unavailable'));
+    }
     const buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);
     const samples=buffer.getChannelData(0);
     for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
@@ -86,24 +92,64 @@ export function sound(land){
     o.frequency.value=freq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.071,t+.015);
     g.gain.exponentialRampToValueAtTime(.0001,t+.42);o.connect(g).connect(volume);o.start(t);o.stop(t+.44);
   }
+  function position(p,s,range){
+    const dx=p.x-s.x,dz=p.z-s.z;
+    const d=Math.hypot(dx,dz,p.y+p.air-s.y-s.air);
+    return {gain:Math.max(0,1-d/range)**2,pan:(dx*Math.cos(s.heading)+dz*Math.sin(s.heading))/Math.max(d,2)};
+  }
+  function playLoop(id,s,level,pan){
+    const cat=s.sport==='ratrac',motor=cat||s.sport==='sled';
+    if(!motor&&(id==='self'||!s.ground||s.v<.6))return;
+    const type=motor?s.sport:'snow',t=ctx.currentTime;
+    let loop=loops.get(id);
+    if(loop?.type!==type){
+      loop?.node.stop();
+      if(!samplesByType.has(type)){
+        if(motor){
+          const pcm=new Int16Array(Uint8Array.from(atob(cat?diesel:engine),c=>c.charCodeAt(0)).buffer);
+          const buffer=ctx.createBuffer(1,pcm.length,24000);
+          buffer.copyToChannel(Float32Array.from(pcm,x=>x/32768),0);
+          samplesByType.set(type,buffer);
+        }else{
+          const buffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
+          const data=buffer.getChannelData(0);
+          for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+          samplesByType.set(type,buffer);
+        }
+      }
+      const node=ctx.createBufferSource(),gain=ctx.createGain(),stereo=ctx.createStereoPanner();
+      node.buffer=samplesByType.get(type);node.loop=true;gain.gain.value=0;
+      if(motor)node.connect(gain);
+      else{
+        const f=ctx.createBiquadFilter();f.frequency.value=1800;
+        node.connect(f).connect(gain);
+      }
+      gain.connect(stereo).connect(volume);node.start();
+      loop={node,gain,stereo,type};loops.set(id,loop);
+    }
+    const speed=Math.min(1.6,s.v/22),load=Math.min(1,Math.abs(s.throttle||0));
+    loop.used=true;
+    loop.stereo.pan.setTargetAtTime(pan,t,.08);
+    loop.node.playbackRate.setTargetAtTime(cat?.71+.36*load+.45*speed:.54+.53*Math.min(1,speed)+load*(s.air?.77:.51),t,.13);
+    loop.gain.gain.setTargetAtTime(level*(motor?.21+.39*load+.13*Math.min(1,speed):speed*(.07+.1*Math.abs(s.edge))),t,.06);
+  }
   function update(s,active){
     if(!ctx)return;
     proximity(s,active);
     const t=ctx.currentTime, speed=active?s.v/22:0;
-    const cat=s.sport==='ratrac',powered=active&&(cat||s.sport==='sled');
-    if(powered&&vehicle!==s.sport){
-      motor?.stop();vehicle=s.sport;
-      const pcm=new Int16Array(Uint8Array.from(atob(cat?diesel:engine),c=>c.charCodeAt(0)).buffer);
-      const loop=ctx.createBuffer(1,pcm.length,24000);
-      loop.copyToChannel(Float32Array.from(pcm,x=>x/32768),0);
-      motor=ctx.createBufferSource();motor.buffer=loop;motor.loop=true;
-      motorGain=ctx.createGain();motorGain.gain.value=0;
-      motor.connect(motorGain).connect(volume);motor.start();
+    if(active){
+      playLoop('self',s,1,0);
+      for(const [id,{to:p}] of land.room?.players??[]){
+        const powered=['sled','ratrac'].includes(p.sport);
+        const {gain,pan}=position(p,s,powered?100:23);
+        if(gain>0)playLoop(id,p,gain*.8,pan);
+      }
     }
-    if(motor){
-      const load=powered?s.throttle||0:0;
-      motor.playbackRate.setTargetAtTime(cat?.71+.36*load+.45*speed:.54+.53*Math.min(1,speed)+load*(s.air?.77:.51),t,.13);
-      motorGain.gain.setTargetAtTime(powered?.21+.39*load+.13*Math.min(1,speed):0,t,.06);
+    for(const [id,loop] of loops){
+      if(!loop.used){
+        loop.gain.gain.setTargetAtTime(0,t,.06);
+        loop.node.stop(t+.3);loops.delete(id);
+      }else loop.used=false;
     }
     filter.frequency.setTargetAtTime(180+230*speed,t,.08);
     wind.gain.setTargetAtTime(speed*.245,t,.11);
@@ -127,15 +173,26 @@ export function sound(land){
   let gulp;
   function stopGulp(){gulp?.stop();gulp=null}
   function quiet(){proximity(null,false);stopGulp();voice?.stop();voice=null}
-  function shout(key){
+  function nearby(key,p,s){
+    if(!ctx||!enabled||!Object.hasOwn(clips,key))return;
+    const {gain,pan}=position(p,s,key==='rustle'||key==='gulp'?22:55);
+    if(gain>0)shout(key,{gain,pan});
+  }
+  function shout(key,remote){
+    if(!remote&&land.room)land.room.sounds[key]=true;
     unlock();
     if(!ctx||!enabled)return;
-    if(key!=='rustle')quiet();
+    if(!remote&&key!=='rustle'){stopGulp();voice?.stop();voice=null}
     if(!buffers[key]){
       const pcm=new Int16Array(Uint8Array.from(atob(clips[key]),c=>c.charCodeAt(0)).buffer);
       const buffer=ctx.createBuffer(1,pcm.length,24000);
       buffer.copyToChannel(Float32Array.from(pcm,n=>n/40000),0);
       buffers[key]=buffer;
+    }
+    if(remote){
+      const node=ctx.createBufferSource(),gain=ctx.createGain(),stereo=ctx.createStereoPanner();
+      node.buffer=buffers[key];gain.gain.value=remote.gain;stereo.pan.value=remote.pan;
+      node.connect(gain).connect(stereo).connect(volume);node.start();return;
     }
     if(key==='rustle'){
       const branch=ctx.createBufferSource();
@@ -152,7 +209,7 @@ export function sound(land){
     if(!playing)return (s.t||0)*2*Math.PI*141/60;
     return (ctx.currentTime-playing.started)*2*Math.PI*141/60;
   }
-  return {danceBeat,unlock,chime,update,shout,quiet,stopGulp,toggle(){
+  return {nearby,danceBeat,unlock,chime,update,shout,quiet,stopGulp,toggle(){
     unlock();enabled=!enabled;if(volume)volume.gain.setTargetAtTime(enabled?1:0,ctx.currentTime,.015);
     return enabled;
   }};

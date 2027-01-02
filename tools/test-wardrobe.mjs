@@ -16,6 +16,10 @@ try{
    },readFileSync('src/app/wardrobe.js','utf8'));
  };
  await load();
+ const first=await p.evaluate(()=>land.look);
+ await load();assert.deepEqual(await p.evaluate(()=>land.look),first);
+ await p.context().clearCookies();await load();
+ assert.notDeepEqual(await p.evaluate(()=>land.look),first);
  await p.fill('#nickname','Mélanie');
  await p.click('#jackets [value=Cobalt]');
  assert.equal(await p.inputValue('#coat'),'#406fae');

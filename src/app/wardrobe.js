@@ -12,7 +12,16 @@ export function wardrobe(land,invalidate){
   }catch{}
   if(typeof saved.name==='string')nickname.value=saved.name.slice(0,20);
   else try{nickname.value=localStorage.rideName||''}catch{}
-  for(const id of colors)if(hex.test(saved[id]))field(id).value=saved[id];
+  // Separate the hues and vary brightness so the silhouette stays readable.
+  const hue=Math.random()*360;
+  const swatch=(h,v,s)=>'#'+[0,4,2].map(n=>{
+    const k=(n+h/60)%6;
+    return Math.round(255*v*(1-s*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0');
+  }).join('');
+  const random=[swatch(hue,.72+.28*Math.random(),.62+.35*Math.random()),
+    swatch(hue+100+160*Math.random(),.27+.37*Math.random(),.35+.6*Math.random()),
+    swatch(hue+45+270*Math.random(),Math.random()<.5?.25:.98,.18+.75*Math.random())];
+  colors.forEach((id,i)=>field(id).value=hex.test(saved[id])?saved[id]:random[i]);
   hat.checked=saved.hat===true;
   function save(){
     const look={hat:hat.checked};

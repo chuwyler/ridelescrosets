@@ -171,7 +171,6 @@ async function init(){
     if(mode!=='ski')return;
     if(key==='KeyH'){s.saluteAt=performance.now();s.drinkTime=s.sip=0}
     fx.shout(key);
-    land.room.voice=key;
     el('voiceLine').textContent=key==='KeyH'?'Hack the planet!':'Arr Harr!';
     clearTimeout(captionTimer);
     captionTimer=setTimeout(()=>el('voiceLine').textContent='',key==='KeyH'?1800:2600);

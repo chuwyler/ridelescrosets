@@ -2,7 +2,7 @@ import {snowWorks} from '../physics/ratrac.js';
 
 export function multiplayer(land,fx,getState){
   const input=document.getElementById('nickname');
-  const room=land.room={players:new Map(),rows:[],revision:0,status:'Solo',voice:''};
+  const room=land.room={players:new Map(),rows:[],revision:0,status:'Solo',sounds:{}};
   let token='',cursor=0,epoch='',busy=false,failed=0,last=0,active=false;
   const cats=new Map();
   const fields='x z y v air t travel trackTravel beat spinAngle course vy edge tuck skid fist dance bank pitch swing inflation lift seated compress brake throttle plant slip sip flare descend'.split(' ');
@@ -30,12 +30,12 @@ export function multiplayer(land,fx,getState){
     const s=getState();
     if(!active||!s||busy||performance.now()<last||!token)return;
     busy=true;
-    const data={token,look:land.look,name:input.value.trim(),voice:room.voice,epoch,cursor,
+    const data={token,look:land.look,name:input.value.trim(),sounds:room.sounds,epoch,cursor,
       sport:s.chair?'seat-'+s.sport:s.tram||s.walk?.onFoot?'foot':s.sport,
       heading:s.heading%(Math.PI*2),ground:!s.tram&&!s.chair&&!s.tow&&!s.fall&&s.air<.12};
     for(const k of fields)data[k]=Math.round((s[k]||0)*1000)/1000;
     for(const k of ['blade','reverse','switched','launched'])data[k]=!!s[k];
-    room.voice='';
+    room.sounds={};
     try{
       const res=await fetch('./api/',{method:'POST',headers:{'Content-Type':'application/json','X-Ride':'1'},
         body:JSON.stringify(data),signal:AbortSignal.timeout(4200),redirect:'error'});
@@ -50,7 +50,9 @@ export function multiplayer(land,fx,getState){
         seen.add(p.id);
         const old=room.players.get(p.id);
         if(old?.to.seen===p.seen)continue;
-        if(p.voice&&p.said!==old?.to.said&&now-p.said<1.1&&Math.hypot(p.x-s.x,p.z-s.z,p.y+p.air-s.y-s.air)<45)fx.shout(p.voice);
+        for(const [key,time] of Object.entries(p.sounds??{})){
+          if(time!==old?.to.sounds?.[key]&&now-time<1.2)fx.nearby(key,p,s);
+        }
         room.players.set(p.id,{from:old?.to??p,to:p,at});
       }
       for(const key of room.players.keys())if(!seen.has(key))room.players.delete(key);

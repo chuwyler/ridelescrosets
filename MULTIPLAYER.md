@@ -38,3 +38,7 @@ Keep data/ during updates. No credentials or runtime files are in the archive. S
 The server retains up to 128 pages of 512 movement segments. Clients replay up to 48 hours of available segments. Busy days can evict older segments sooner. Filtered records remain on disk until overwritten or cleared by Fresh snowfall. Snow piles are reconstructed from sampled blade movement and can vary slightly. The dashboard keeps up to 30 active UTC days of aggregate distance and session counts. A request-rate limit helps with bursts but is not DDoS protection. The backend is intended for small groups and caps active sessions at 16.
 
 The game source builds with npm run pages. The PHP API and dashboard are maintained directly under docs/. Publish only docs/ and preserve hidden files.
+
+## Cabin audio
+
+Place your supplied no_limit_custom.mp3 alongside the deployed index.html. The installer copies the local file from docs/ or the private release only when the destination is missing. It is deliberately excluded from Git. The game loads it from the same origin.

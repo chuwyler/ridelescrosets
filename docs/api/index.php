@@ -100,9 +100,18 @@ elseif(!$admin){
     if($prev&&$now-$prev['seen']<.09)fail(429);
     if(!$prev)$db['days'][$today]['sessions']++;
     $p+=['id'=>$id,'seen'=>$now,'since'=>$prev['since']??$now];
-    if(!$p['voice']&&$prev&&$now-($prev['said']??0)<1.6){
-        $p['voice']=$prev['voice'];$p['said']=$prev['said'];
-    }elseif($p['voice'])$p['said']=$now;
+    // Retain simultaneous events across polls. Only server timestamps go on the wire.
+    $p['sounds']=[];
+    $sounds=$in['sounds']??[];
+    if(!is_array($sounds))fail(422);
+    foreach(['KeyA','KeyH','ouch','rustle','gulp'] as $key){
+        $last=$prev['sounds'][$key]??0;
+        if((($sounds[$key]??false)===true||$p['voice']===$key)&&$now-$last>=.2)$last=$now;
+        if($now-$last<1.6)$p['sounds'][$key]=$last;
+    }
+    foreach(['KeyH','KeyA'] as $key)if(($p['sounds'][$key]??0)>($p['said']??0)){
+        $p['voice']=$key;$p['said']=$p['sounds'][$key];
+    }
     $online[$id]=$p;
     if($prev&&$prev['sport']===$p['sport']&&$now-$prev['seen']<1.5){
         $dist=hypot($p['x']-$prev['x'],$p['z']-$prev['z']);

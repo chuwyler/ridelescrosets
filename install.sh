@@ -84,6 +84,9 @@ if [[ ! -s $dest/data/admin.hash ]]; then
     tmp=''
   fi
 fi
+if [[ -f $src/no_limit_custom.mp3 && ! -e $dest/no_limit_custom.mp3 && ! -L $dest/no_limit_custom.mp3 ]]; then
+  publish no_limit_custom.mp3
+fi
 for path in "${files[@]:3}"; do publish "$path"; done
 printf 'Game installed at %s/\n' "$url"
 if [[ -s $dest/data/admin.hash ]]; then printf 'Admin dashboard %s/admin/\n' "$url"; fi
