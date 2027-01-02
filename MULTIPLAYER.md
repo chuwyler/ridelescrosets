@@ -2,6 +2,20 @@
 
 Use a supported and patched PHP 8.3+ release on Apache 2.4 with HTTPS and local storage supporting flock and atomic rename. No database, Node service, cron or WebSocket daemon is required.
 
+## SSH installation and updates
+
+Run from the repository or the extracted SSH release outside the web root. Use your regular hosting account. Replace the example destination with the absolute directory served at https://arrharrplanachaux.ch/ride/. Back up any existing custom index first.
+
+```bash
+bash install.sh "$HOME/public_html/ride"
+```
+
+The script creates ride/ if necessary, checks Apache access restrictions and PHP state writes, then offers a hidden admin password prompt. Leave it blank to disable admin access. Existing passwords are kept. The server must be able to reach its public HTTPS address and PHP should run as your hosting user. If needed, prefix the command with PHP_BIN=/path/to/php83 or RIDE_URL=https://your-domain.example/ride.
+
+For updates run `git pull --ff-only` in the checkout and repeat the command, or extract a fresh release and run its script. Only managed files are replaced. Custom .htaccess files stop installation for review. The script replaces files individually, so if interrupted, correct the reported problem and rerun. Keep the installer and repository outside the public directory.
+
+## Manual installation
+
 1. Serve the contents of docs/ as /ride/ on your domain, including all three hidden .htaccess files. The release archive already has this layout. Replace the old iframe index. Keep your music file in place. Keep the Git checkout outside the public directory or point the server at docs/ only. Never serve .git, source or tools. GitHub Pages cannot execute PHP.
 2. Give PHP write permission only to ride/data/, ideally owned by the PHP user with mode 0700. The application files and Apache configuration should be read-only to PHP where hosting allows. Do not use chmod 777. Disable PHP execution in the data directory in Apache if you control its server config. Enable AllowOverride AuthConfig and Indexes for the supplied rules, or AllowOverride All. Disable directory indexes. Use HTTPS only and set a server request body limit of 4096 bytes on the API if possible.
 3. Verify https://arrharrplanachaux.ch/ride/data/world.json returns HTTP 403 even before the file exists. If it does not, stop and correct the Apache configuration. GET /ride/api/ should return 405, never PHP source. Use two browser tabs to test joining. Both should show 2 online. If the API fails, players remain in solo mode and retry.
