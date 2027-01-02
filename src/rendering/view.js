@@ -443,7 +443,7 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
     const contactDepth=preview?Math.min(settle,current==='board'?.019:.042):settle;
     const depth=!s.tram&&!s.chair&&contactDepth&&holdsSnow(land,x,z)?contactDepth:0;
     mount.position.set(x,y+pose.air-depth,z);mount.rotation.y=-heading+(s.spinAngle||0);
-    if(s.chair&&land.chairs[s.chair.id].name==="Crosets"){
+    if(s.chair&&!s.chair.ticket&&land.chairs[s.chair.id].name==="Crosets"){
       // Centre the rider on an inner cushion as the eight-seater picks them up.
       const offset=.28*(s.seated??0);
       mount.position.x+=offset*Math.cos(heading);

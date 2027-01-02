@@ -42,3 +42,11 @@ The game source builds with npm run pages. The PHP API and dashboard are maintai
 ## Cabin audio
 
 Place your supplied no_limit_custom.mp3 alongside the deployed index.html. The installer copies the local file from docs/ or the private release only when the destination is missing. It is deliberately excluded from Git. The game loads it from the same origin.
+
+## Riding together
+
+Approach the same chair loading lane together on skis or a snowboard. For the Ripaille T-bar or the Champéry cable car, each rider presses E at the same station. Check the rider count and countdown on the HUD. Join before the last second of boarding. The first departure takes about six seconds for chairs and T-bars or eight seconds for the cable car.
+
+The T-bar takes two riders, Crosets takes eight, other chairs take five and the cable car takes up to sixteen. A full chair or bar sends the next rider to the following carrier. The platter stays single. The gondola leader can toggle 10× for the group with E. If they leave, the lowest occupied place takes control.
+
+Update the PHP API and game together and reload all clients. Shared trips require the PHP server. To test locally, run `node tools/check-lifts.mjs` against a disposable installation at http://127.0.0.1:8282/.

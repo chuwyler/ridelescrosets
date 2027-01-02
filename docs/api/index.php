@@ -100,6 +100,59 @@ elseif(!$admin){
     if($prev&&$now-$prev['seen']<.09)fail(429);
     if(!$prev)$db['days'][$today]['sessions']++;
     $p+=['id'=>$id,'seen'=>$now,'since'=>$prev['since']??$now];
+    // Seat allocation runs under the same exclusive lock as presence updates.
+    $kind=$in['carrier']??null;
+    if($kind!==null){
+        if(!is_string($kind)||!preg_match('/^(bar|up|down|chair(?:[0-9]|1[0-2]))$/D',$kind))fail(422);
+        $tram=$kind==='up'||$kind==='down';
+        $capacity=$tram?16:($kind==='bar'?2:($kind==='chair0'?8:5));
+        $ticket=$prev['ticket']??null;
+        if(($ticket['kind']??null)!==$kind||($ticket['nonce']??null)!==($in['nonce']??0)){
+            $nonce=(int)number($in['nonce']??0,0,2147483647);
+            $groups=[];
+            foreach($online as $other){
+                $t=$other['ticket']??null;
+                if(!$t||$other['id']===$id||$t['kind']!==$kind)continue;
+                $groups[$t['trip']][$t['seat']]=$t;
+            }
+            $ticket=null;$last=0;
+            foreach($groups as $seats){
+                $t=reset($seats);
+                $last=max($last,$t['depart']);
+                if($t['depart']<$now+.65||count($seats)>=$capacity)continue;
+                if($ticket&&$ticket['depart']<=$t['depart'])continue;
+                $ticket=$t;
+                for($i=0;isset($seats[$i]);$i++){}
+                $ticket['seat']=$i;
+            }
+            if(!$ticket){
+                $depart=$now+($tram?7.9:6);
+                if(!$tram&&$last){
+                    // Match the carrier spacing computed from each mapped loop.
+                    $period=$kind==='bar'?8.6:[7.857269,7.896459,7.836114,7.833772,7.864918,7.865690,7.802587,7.863141,7.841809,7.068465,7.649589,7.776808,7.905529][(int)substr($kind,5)];
+                    $depart=$last+max(1,ceil(($now+4-$last)/$period))*$period;
+                }
+                $ticket=['kind'=>$kind,'seat'=>0,'trip'=>bin2hex(random_bytes(8)),
+                    'depart'=>$depart,'rate'=>1,'sample'=>$now,'progress'=>$now-$depart];
+            }
+            $ticket['nonce']=$nonce;
+        }
+        // The lowest occupied place controls fast-forward for the whole cabin.
+        $leader=true;
+        foreach($online as $other){
+            $t=$other['ticket']??null;
+            if(!$t||$other['id']===$id||$t['trip']!==$ticket['trip'])continue;
+            if($t['seat']<$ticket['seat'])$leader=false;
+            if($t['sample']>$ticket['sample']){
+                foreach(['progress','sample','rate'] as $field)$ticket[$field]=$t[$field];
+            }
+        }
+        $ticket['progress']+=($now-$ticket['sample'])*$ticket['rate'];
+        $ticket['sample']=$now;
+        if($tram&&$leader&&$ticket['progress']>=0)$ticket['rate']=($in['fast']??false)===true?10:1;
+        $ticket['leader']=$leader;
+        $p['ticket']=$ticket;
+    }
     // Retain simultaneous events across polls. Only server timestamps go on the wire.
     $p['sounds']=[];
     $sounds=$in['sounds']??[];

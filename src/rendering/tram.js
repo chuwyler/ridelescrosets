@@ -1,3 +1,4 @@
+import {elapsed} from '../world/shared-lifts.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {railway} from './rail.js';
 import * as T from 'three';
@@ -253,6 +254,8 @@ function vehicle(scene,lane){
   const signs=g.children.filter(c=>c.isMesh&&Math.abs(c.position.z)>1.9);
   truck.finish();finish();
   return t=>{
+    g.visible=t!=null;
+    if(!g.visible)return;
     const p=cabin(t,lane);
     for(const sign of signs)sign.visible=lane*sign.position.z>0||p.open<.01;
     g.position.set(p.x,p.y-8,p.z);truck.g.rotation.z=p.pitch;
@@ -263,6 +266,26 @@ export function tramScene(scene,land){
   railway(scene,land,assembly);
   station(scene,spans[0],false,land);station(scene,spans[3],true,land);
   for(const p of spans.slice(1,3))tower(scene,land,p);
-  const cars=[vehicle(scene,1),vehicle(scene,-1)];
-  return s=>{for(const update of cars)update((s.t||0)+(s.tramOffset||0))};
+  // A second party can call the next cabin while the first is still in transit.
+  const cars=[[vehicle(scene,1)],[vehicle(scene,-1)]];
+  return s=>{
+    const local=(s.t||0)+(s.tramOffset||0);
+    const trips=[new Map(),new Map()];
+    for(const {to:{ticket}} of land.room?.players.values()??[]){
+      if(ticket?.kind!=='up'&&ticket?.kind!=='down')continue;
+      const lane=trips[ticket.kind==='up'?0:1];
+      if((lane.get(ticket.trip)?.sample??0)<ticket.sample)lane.set(ticket.trip,ticket);
+    }
+    if(s.tram)trips[s.tram.lane===1?0:1].set(s.tram.ticket?.trip??'local',null);
+    cars.forEach((pool,i)=>{
+      const times=[];
+      for(const ticket of trips[i].values()){
+        const time=ticket?8+elapsed(ticket,land.room.clock()):local;
+        if(!ticket||time<=309.5)times.push(Math.max(.1,time));
+      }
+      if(!times.length)times.push(local);
+      while(pool.length<times.length)pool.push(vehicle(scene,i?-1:1));
+      pool.forEach((update,j)=>update(times[j]));
+    });
+  };
 }

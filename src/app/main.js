@@ -1,3 +1,4 @@
+import {boarding,elapsed} from '../world/shared-lifts.js';
 import {wardrobe} from "./wardrobe.js";
 import {multiplayer} from "./online.js";
 import {boardTram,stepTram,platform} from '../world/tram.js';
@@ -148,7 +149,11 @@ async function init(){
   el('halfSpin').onclick=()=>spin(180);
   function park(){
     if(mode==="ski"&&!race?.active&&(sport==="ski"||sport==="board")){
-      if(s.tram){if(s.tram.exit!=null)return;s.tram.speed=s.tram.speed===1?10:1;hud();return}
+      if(s.tram){if(s.tram.exit!=null)return;
+        if(s.tram.ticket){
+          if(!s.tram.ticket.leader)return;
+          s.tram.fast=!(s.tram.fast??s.tram.speed===10);
+        }else s.tram.speed=s.tram.speed===1?10:1;hud();return}
       if(boardTram(land,s)){trick=false;fx.stopGulp();release();hud();return}
       const line=pickup(s);
       if(s.tow)unhook(s);else if(line)hook(s,line);else return;
@@ -339,6 +344,15 @@ async function init(){
       status=land.chairs[s.chair.id].name;
       if(s.t<s.chair.start)status+=' · Next chair in '+Math.ceil(s.chair.start-s.t)+' s';
     }
+    const [,ride]=boarding(s);
+    if(ride?.ticket){
+      const ticket=ride.ticket;
+      const count=1+[...land.room.players.values()].filter(p=>p.to.ticket?.trip===ticket.trip).length;
+      const wait=Math.ceil(-elapsed(ticket,ride.clock()));
+      if(s.chair)status=land.chairs[s.chair.id].name;
+      if(s.tow)status='Ripaille T-bar';
+      status+=' · '+count+' aboard'+(wait>0?' · Leaves in '+wait+' s':'');
+    }
     let nearest='',best=Infinity;
     for(const {to:p} of land.room.players.values()){
       const dx=p.x-s.x,dz=p.z-s.z,d=Math.hypot(dx,dz,p.y+p.air-s.y-s.air);
@@ -353,7 +367,7 @@ async function init(){
     if(sport==="ski"||sport==="board"){
       const line=pickup(s),button=el("park");
       const stop=platform(s);
-      button.hidden=s.tram?.exit!=null||!!race?.active||!(line||s.tow||s.tram||stop);
+      button.hidden=s.tram?.exit!=null||s.tram?.ticket?.leader===false||!!race?.active||!(line||s.tow||s.tram||stop);
       if(!button.hidden){reading("park",s.tram?(s.tram.speed===1?'10× · E':'1× · E'):stop?(stop==='up'?'Ride up · E':'Ride down · E'):s.tow?"Let go · E":line.type+" · E");button.title=button.textContent}
     }
 

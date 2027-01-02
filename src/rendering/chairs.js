@@ -89,8 +89,12 @@ export function chairScene(scene,land){
     const mesh=seats.mesh;mesh.count=0;
     for(const line of land.chairs){
       const count=Math.round(line.loop/line.spacing);
+      const local=s.chair?.id===line.id?s.chair:null;
+      const ticket=local?.ticket??[...land.room?.players.values()??[]].find(r=>r.to.ticket?.kind==='chair'+line.id)?.to.ticket;
+      const anchor=ticket?4+chairPhase(land.room.clock()-ticket.depart):chairPhase(s.t||0);
+      const shift=((anchor%line.spacing)+line.spacing)%line.spacing;
       for(let i=0;i<count;i++){
-        const phase=(chairPhase(s.t||0)+i*line.spacing)%line.loop;
+        const phase=i*line.spacing+shift;
         const p=line.carrier(phase);
         if((p.x-s.x)**2+(p.z-s.z)**2>550**2)continue;
         place(p);

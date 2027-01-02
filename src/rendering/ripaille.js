@@ -1,3 +1,4 @@
+import {barDistance,elapsed} from '../world/shared-lifts.js';
 import * as T from 'three';
 import {tows} from '../world/ripaille.js';
 
@@ -65,17 +66,25 @@ export function surfaceLifts(scene,land){
     return s=>{
       const m=s.tow?.id===id?s.tow:null;
       const engaged=m&&m.time>=m.duration;
+      const bars=new Map();
+      if(engaged)bars.set(m.ticket?.trip??'local',m.d);
+      if(id)for(const {to:{ticket}} of land.room?.players.values()??[]){
+        if(ticket?.kind!=='bar'||bars.has(ticket.trip))continue;
+        const age=elapsed(ticket,land.room.clock());
+        if(age>=0)bars.set(ticket.trip,barDistance(land,age));
+      }
       const spacing=length/38;
       for(let i=0;i<76;i++){
         const phase=(i*spacing+(engaged?m.d+3:(s.t||0)*3.6))%(2*length);
         const back=phase>length,d=back?2*length-phase:phase,l=back?side*4:0;
-        if(!back&&m&&Math.abs(d-m.d)<9)continue;
+        if(!back&&[...bars.values()].some(pos=>Math.abs(d-pos)<9))continue;
         const anchor=cable(d,l);anchor.y-=2.15;
         if(Math.hypot(anchor.x-s.x,anchor.z-s.z)<360)handle(d,l,anchor);
       }
-      if(engaged){
-        const d=m.d-.17,l=id?.22:0;
-        const seat=at(d,l,s.y+.76),grip=at(d+.54,l,s.y+1.12);
+      for(const pos of bars.values()){
+        if(pos>length-6)continue;
+        const d=pos-.17,l=0,y=land.height(...point(pos));
+        const seat=at(d,l,y+.76),grip=at(d+.54,l,y+1.12);
         moving.tube(cable(d+3),grip,.032,black);
         moving.tube(grip,seat,.043,paint);
         if(id)moving.tube(at(d,l-.53,seat.y),at(d,l+.53,seat.y),.067,black);

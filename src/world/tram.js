@@ -1,3 +1,4 @@
+import {elapsed,cabinSpot} from './shared-lifts.js';
 // LV95 station centres and two supports on OSM way 8216335.
 // Heights are cable saddles. Sag and clearances are game approximations.
 export const spans=[[5172,1046,4124,17],[3963,1528,4095,13],[3265,1936,4077,.5],[3217,1950,4075,0]];
@@ -58,6 +59,7 @@ export function stepTram(land,s,dt){
     s.x=x+dir*along;
     const bend=clamp((along-8)/8);
     s.z=z+ride.lane*Math.max(0,4.6-dist)-(ride.up?0:3*bend*bend*(3-2*bend));
+    if(ride.ticket)s.z+=clamp(along/4)*((ride.ticket.seat%5)-2)*.62;
     const ground=land.height(s.x,s.z);
     const end=land.height(x+dir*run,z-(ride.up?0:3));
     const floor=deck+(end-deck)*clamp((along-5)/(run-5));
@@ -70,9 +72,12 @@ export function stepTram(land,s,dt){
     }
     return;
   }
-  s.tramOffset+=dt*(ride.speed-1);
+  if(ride.ticket)s.tramOffset=Math.max(.1,dwell+elapsed(ride.ticket,ride.clock()))-s.t;
+  else s.tramOffset+=dt*(ride.speed-1);
   const t=s.t+s.tramOffset,p=cabin(t,ride.lane);
-  s.x=p.x;s.z=p.z;s.y=land.height(p.x,p.z);s.air=p.y-7.85-s.y;
+  const [dx,dz]=ride.ticket?cabinSpot(ride.ticket.seat):[0,0];
+  const settle=clamp((ride.arrival+1.5-t)/2);
+  s.x=p.x+dx*settle;s.z=p.z+dz*settle;s.y=land.height(s.x,s.z);s.air=p.y-7.85-s.y;
   s.heading=s.course=ride.up?-1.545:1.596;
   ride.velocity=dt?Math.hypot(s.x-before[0],s.y+s.air-before[1],s.z-before[2])/(dt*ride.speed):0;
   ride.remaining=Math.max(0,ride.arrival-t);

@@ -1,3 +1,4 @@
+import {projectPassenger} from '../world/shared-lifts.js';
 import * as T from 'three';
 import {start} from '../physics/physics.js';
 import {makeStance} from '../athletes/stance.js';
@@ -80,6 +81,7 @@ export function sharedScene(scene,land,createActor,size){
       for(const k of ['x','z','y','air','edge','t','v','fist','spinAngle','seated','beat'])s[k]=from[k]+(to[k]-from[k])*t;
       const delta=to.heading-from.heading;
       s.heading=from.heading+Math.atan2(Math.sin(delta),Math.cos(delta))*t;
+      if(to.ticket)projectPassenger(land,s,to.ticket,room.clock());
       m.visible=true;m.position.set(s.x,s.y+s.air,s.z);
       m.scale.setScalar(['board','ski'].includes(sport)?size:1);
       m.rotation.y=-s.heading+s.spinAngle+(s.switched?Math.PI:0);

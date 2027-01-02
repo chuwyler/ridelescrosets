@@ -1,3 +1,4 @@
+import {barDistance,barOffset,elapsed} from './shared-lifts.js';
 // OpenSkiMap / OpenStreetMap ways 8215630 and 8216568 (ODbL).
 // LV95 metres relative to E2551000, N1118000, positive z south.
 export const tows=[
@@ -42,11 +43,12 @@ export function stepTow(land,s,dt){
   const angle=line.heading-m.heading;
   s.heading=s.course=m.heading+w*Math.atan2(Math.sin(angle),Math.cos(angle));
   const [ax,az]=line.point(m.d),speed=3.6;
-  if(u===1){
+  if(m.ticket)m.d=barDistance(land,elapsed(m.ticket,m.clock()));
+  else if(u===1){
     const y=land.height(...line.point(m.d+1));
     m.d+=speed*dt/Math.hypot(1,y-land.height(ax,az));
   }
-  const [x,z]=line.point(m.d);
+  const [x,z]=line.point(m.d,m.ticket?barOffset(m.ticket.seat):0);
   s.x=s.safeX=m.x+(x-m.x)*w;s.z=s.safeZ=m.z+(z-m.z)*w;
   s.y=land.height(s.x,s.z);s.v=s.previousSpeed=speed;
   if(m.d>=line.length-6)unhook(s);

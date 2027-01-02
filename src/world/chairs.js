@@ -1,3 +1,4 @@
+import {chairOffset,elapsed} from './shared-lifts.js';
 import {contains} from './footprint.js';
 
 const speed=4.8, radius=2.7, arc=Math.PI*radius;
@@ -93,10 +94,12 @@ export function boardChair(land,s){
 export function stepChair(land,s,dt){
   const m=s.chair,line=land.chairs[m.id];
   s.t+=dt;
+  if(m.ticket)m.start=s.t-elapsed(m.ticket,m.clock());
   const d=4+(s.t-m.start)*speed;
   const u=ease((s.t-m.begin)/(m.ready-m.begin));
   const p=d<4?line.load:line.path(Math.min(line.length,d));
-  s.x=mix(m.x,p.x,u);s.z=mix(m.z,p.z,u);
+  const off=m.ticket?chairOffset(line,m.ticket.seat)*ease((line.length-d-1)/4):0;
+  s.x=mix(m.x,p.x+off*Math.cos(p.h),u);s.z=mix(m.z,p.z+off*Math.sin(p.h),u);
   s.heading=s.course=m.h+u*Math.atan2(Math.sin(p.h-m.h),Math.cos(p.h-m.h));
   s.y=land.height(s.x,s.z);
   s.air=Math.max(0,p.y-3.6-s.y)*(d<4?0:1);

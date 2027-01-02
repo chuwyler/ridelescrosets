@@ -1,3 +1,4 @@
+import {boarding,syncTicket} from '../world/shared-lifts.js';
 import {snowWorks} from '../physics/ratrac.js';
 
 export function multiplayer(land,fx,getState){
@@ -35,6 +36,14 @@ export function multiplayer(land,fx,getState){
       heading:s.heading%(Math.PI*2),ground:!s.tram&&!s.chair&&!s.tow&&!s.fall&&s.air<.12};
     for(const k of fields)data[k]=Math.round((s[k]||0)*1000)/1000;
     for(const k of ['blade','reverse','switched','launched'])data[k]=!!s[k];
+    const [lift,ride]=boarding(s);
+    const sent=performance.now();
+    if(ride)ride.requestedAt??=sent;
+    // Finish a disconnected trip locally instead of teleporting to a new pickup.
+    if(ride&&!ride.solo&&(ride.ticket||sent-ride.requestedAt<4000)){
+      ride.nonce??=Math.floor(Math.random()*2147483647);
+      Object.assign(data,{carrier:lift,nonce:ride.nonce,fast:ride.fast??ride.speed===10});
+    }
     room.sounds={};
     try{
       const res=await fetch('./api/',{method:'POST',headers:{'Content-Type':'application/json','X-Ride':'1'},
@@ -45,6 +54,15 @@ export function multiplayer(land,fx,getState){
       const {online,now,id}=reply;
       if(!Array.isArray(online)||!Array.isArray(reply.rows))throw Error();
       const seen=new Set(),at=performance.now();
+      const offset=now-(at+sent)/2000;
+      room.offset=room.offset==null?offset:room.offset+.2*(offset-room.offset);
+      room.clock??=()=>performance.now()/1000+room.offset;
+      const ticket=online.find(p=>p.id===id)?.ticket;
+      if(ticket&&ride&&boarding(s)[1]===ride&&ticket.nonce===ride.nonce){
+        if(ride.ticket&&ride.ticket.trip!==ticket.trip)ride.solo=true;
+        else syncTicket(ride,ticket,room,room.clock());
+        if(!ticket.leader)delete ride.fast;
+      }
       for(const p of online){
         if(p.id===id)continue;
         seen.add(p.id);
