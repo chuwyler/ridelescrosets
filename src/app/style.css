@@ -480,3 +480,5 @@ body[data-mode=map]:not(.mapping) #setup{grid-template-columns:min(624px,88vw) m
 }
 #altitude{white-space:pre-line;text-align:right;line-height:1.4}
 @media(max-width:460px){#altitude{max-width:54vw;font-size:11px}}
+#planner label[for=nickname]{font-size:12px;font-weight:600;max-width:47%}
+#nickname{display:block;box-sizing:border-box;width:100%;max-width:215px;border:1px solid #aab8c5;border-radius:10px;background:white;color:#192a41;font:600 16px system-ui;padding:7px 10px;margin-top:3px}

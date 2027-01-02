@@ -1,0 +1,4 @@
+DirectoryIndex index.html index.php
+<FilesMatch "^(?:\.git.*|.*\.(?:hash|tmp|lock|bak))$">
+    Require all denied
+</FilesMatch>

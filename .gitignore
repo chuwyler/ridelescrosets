@@ -5,3 +5,6 @@ pages-dist/
 *.mp3
 *.zip
 .env*
+
+/docs/data/*
+!/docs/data/.htaccess

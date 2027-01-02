@@ -42,7 +42,12 @@ export function snowWorks(land){
       grid[i]+=added;s.pile.push([i,added]);dirty.add(i);
     });
   }
-  return {stamp,tracks,snow,dirty};
+  function reset(){
+    for(const [i,y] of baseSnow){grid[i]=y;dirty.add(i)}
+    for(const i of snow.keys())land.printSnow?.(i,null);
+    baseSnow.clear();tracks.length=0;snow.clear();land.clearGroom?.();
+  }
+  return {stamp,tracks,snow,dirty,reset};
 }
 
 export function stepRatrac(land,area,s,input,dt){

@@ -467,7 +467,7 @@ export function trail(scene,height,random,light,deform,contact){
   let previewSport;
   return s=>{
     if(s.preview&&previewSport===s.sport)return;
-    if(s.preview||previewSport||!s.t||s.t<history[0]?.t||s.sport!==history[0]?.sport){
+    if(s.snowReset||s.preview||previewSport||!s.t||s.t<history[0]?.t||s.sport!==history[0]?.sport){
       history.length=path.length=archive.length=recent=0;
       settled.fill(null);
       prints?.clear();scratches?.clear();

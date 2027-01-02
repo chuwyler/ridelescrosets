@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Les Crosets · Mountain desk</title>
+<style>
+body{margin:5vw auto;padding:0 5vw;max-width:1040px;background:#112039;color:#f4f8ff;font:16px/1.5 system-ui}
+h1{letter-spacing:-.04em;margin:0}small{color:#82e4d0;font-weight:bold;letter-spacing:.1em}
+input,button{padding:.72em 1em;border:0;border-radius:9px;font:inherit;margin:4px;background:#e6effd;color:#132843}
+button{cursor:pointer;background:#83ead5}button:hover{background:white}
+canvas{width:100%;max-width:500px;display:block;border-radius:16px;margin:20px 0}
+td,th{text-align:left;border-bottom:1px solid #435570;padding:.6em}
+table{width:100%;white-space:nowrap}div{overflow:auto}#message{color:#ffd29d}
+</style>
+<small>LES CROSETS / ADMIN</small><h1>Mountain desk</h1>
+<form id="login"><input required type="password" autocomplete="current-password" aria-label="Admin password" placeholder="Admin password"><button>Sign in</button></form>
+<p id="message"></p>
+<main hidden>
+<h2 id="stats"></h2>
+<div><table><thead><tr><th>Nickname<th>Activity<th>Altitude<th>Speed<th>Online<th>Action</tr></thead><tbody></tbody></table></div>
+<canvas width="900" height="900" aria-label="Live player positions on the piste map"></canvas>
+<button id="reset">Fresh snowfall</button><button id="logout">Sign out</button>
+<h2>Activity by day · UTC</h2><div><table><thead><tr><th>Date<th>Sessions<th>Distance</tr></thead><tbody id="days"></tbody></table></div>
+</main><script src="desk.js"></script></html>

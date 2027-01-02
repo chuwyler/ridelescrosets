@@ -1,0 +1,26 @@
+# Les Crosets on Apache
+
+Use a supported and patched PHP 8.3+ release on Apache 2.4 with HTTPS and local storage supporting flock and atomic rename. No database, Node service, cron or WebSocket daemon is required.
+
+1. Serve the contents of docs/ as /ride/ on your domain, including all three hidden .htaccess files. The release archive already has this layout. Replace the old iframe index. Keep your music file in place. Keep the Git checkout outside the public directory or point the server at docs/ only. Never serve .git, source or tools. GitHub Pages cannot execute PHP.
+2. Give PHP write permission only to ride/data/, ideally owned by the PHP user with mode 0700. The application files and Apache configuration should be read-only to PHP where hosting allows. Do not use chmod 777. Disable PHP execution in the data directory in Apache if you control its server config. Enable AllowOverride AuthConfig and Indexes for the supplied rules, or AllowOverride All. Disable directory indexes. Use HTTPS only and set a server request body limit of 4096 bytes on the API if possible.
+3. Verify https://arrharrplanachaux.ch/ride/data/world.json returns HTTP 403 even before the file exists. If it does not, stop and correct the Apache configuration. GET /ride/api/ should return 405, never PHP source. Use two browser tabs to test joining. Both should show 2 online. If the API fails, players remain in solo mode and retry.
+4. Optional admin access is disabled until you create data/admin.hash. In Bash inside the deployed ride/ directory, as the account that owns data/, run
+
+```bash
+umask 077
+read -rs -p 'New admin password: ' secret
+printf '\n'
+printf '%s' "$secret" | php -r '$p=stream_get_contents(STDIN); if(strlen($p)<16 || strlen($p)>64) exit("Use 16–64 bytes"); if(!file_put_contents("data/admin.hash",password_hash($p,PASSWORD_DEFAULT),LOCK_EX))exit("Write failed");'
+unset secret
+```
+
+Alternatively generate the hash locally with PHP and upload only the hash file into data/. Use a unique random password. Open /ride/admin/ and sign in. Rotate by replacing the hash. Delete the hash to disable admin access. Passwords travel in HTTPS POST bodies and are held only in page memory. Avoid logging bodies.
+
+## Operations
+
+Keep data/ during updates. No credentials or runtime files are in the archive. Sessions expire after 12 seconds without a heartbeat. Each browser tab joins independently. Names are public and not reserved. The dashboard counts sessions rather than unique individuals. A kick blocks the current session for 15 minutes. This is not an account ban. There is no player collision or server-side anti-cheat. Time of day remains local.
+
+The server retains up to 128 pages of 512 movement segments. Clients replay up to 48 hours of available segments. Busy days can evict older segments sooner. Filtered records remain on disk until overwritten or cleared by Fresh snowfall. Snow piles are reconstructed from sampled blade movement and can vary slightly. The dashboard keeps up to 30 active UTC days of aggregate distance and session counts. A request-rate limit helps with bursts but is not DDoS protection. The backend is intended for small groups and caps active sessions at 16.
+
+The game source builds with npm run pages. The PHP API and dashboard are maintained directly under docs/. Publish only docs/ and preserve hidden files.

@@ -1,3 +1,4 @@
+import {sharedScene} from "./online.js";
 import {tramScene} from './tram.js';
 import {chairScene} from "./chairs.js";
 import {surfaceLifts} from "./ripaille.js";
@@ -398,9 +399,10 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
     camera.aspect=width/height;
   }
 
+  const shared=sharedScene(scene,land,createActor,opt.riderSize);
   const follow=chaseCamera(land,camera),speedFollow=speedCamera(land,camera),clearCamera=cameraClearance(land,camera);
   const scenery=sceneryClock();
-  let yaw,drop,racers,firstFrame=true;
+  let yaw,drop,racers,firstFrame=true,snowVersion=0;
   return (s,dt=0,cap=1.4,preview)=>{
     if(!innerWidth||!innerHeight)return;
     if(screenScale!==devicePixelRatio||width!==innerWidth||height!==(preview?.height??innerHeight)||cap!==density)resize(cap,preview);
@@ -565,13 +567,15 @@ export function view(land,canvas,alpine=false,opt=settings,initialHour=defaultHo
     if(!state.t)snowSamples.reset();
     else if(hour!==sampleHour)snowSamples.refresh();
     sampleHour=hour;
-    spray({...s,preview:!!preview,visualScale,edgeSpray:opt.edgeSpray,skiWidth:opt.skiWidth,skiSink:depth&&packed<.5&&actor.bases.length===2?depth:0,packed,powder,halfTrack,poleTips,bases:actor.bases,v:s.fall?s.fall.speed*s.landing:s.v,d:-z,yaw:-heading,brake:s.brake+.85*s.skid});
+    spray({...s,snowReset:snowVersion!==land.room?.revision,preview:!!preview,visualScale,edgeSpray:opt.edgeSpray,skiWidth:opt.skiWidth,skiSink:depth&&packed<.5&&actor.bases.length===2?depth:0,packed,powder,halfTrack,poleTips,bases:actor.bases,v:s.fall?s.fall.speed*s.landing:s.v,d:-z,yaw:-heading,brake:s.brake+.85*s.skid});
+    snowVersion=land.room?.revision;
     if(RACE_ROUTES&&racers?.race!==state.race){
       racers?.dispose();
       racers=state.race?raceView(scene,land,state.race,contact,raceStyle):null;
     }
     if(RACE_ROUTES)opponents.begin(!!racers);
     racers?.update(state,dt);
+    shared(state,dt,preview);
     renderer.render(scene,camera);
     grade();
     if(firstFrame){

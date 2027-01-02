@@ -143,7 +143,7 @@ export function selectSport(onChange){
 export function planner(land,canvas,launch){
   let sport=document.querySelector('#sports [aria-pressed=true]').dataset.sport;
   const hint=()=>sport==='flight'?'Tap the map to launch in the air.':
-    sport==='ratrac'?'Drive to groom. Space lowers or raises the blade. Teal runs last until reload.':sport==='sled'?'Throttle with W. Hold S at rest to reverse.':sport==='speed'?'Pick a slope with room behind you for the wing.':'Tap the map to pick another spot.';
+    sport==='ratrac'?'Drive to groom. Space lowers or raises the blade. Teal runs show grooming.':sport==='sled'?'Throttle with W. Hold S at rest to reverse.':sport==='speed'?'Pick a slope with room behind you for the wing.':'Tap the map to pick another spot.';
   let drop,track;
   const map=L.map('map',{crs:L.CRS.Simple,zoomSnap:0,zoomDelta:.5,minZoom:-5,maxZoom:1,
     trackResize:false,maxBoundsViscosity:1,bounceAtZoomLimits:false,zoomAnimation:false,
@@ -152,9 +152,12 @@ export function planner(land,canvas,launch){
   L.control.scale({imperial:false}).addTo(map);
   const reliefOverlay=L.imageOverlay(canvas.toDataURL('image/jpeg',.94),bounds(full)).addTo(map);
   const groomed=L.layerGroup().addTo(map);
+  let cleanMap;
+  land.clearGroom=()=>{if(cleanMap)canvas.getContext("2d").putImageData(cleanMap,0,0);groomed.clearLayers()};
   land.onGroom=points=>{
     if(points.length<2)return;
     const ink=canvas.getContext('2d');
+    cleanMap??=ink.getImageData(0,0,canvas.width,canvas.height);
     ink.strokeStyle='#20dbc1';ink.lineWidth=13;
     ink.beginPath();ink.moveTo(...points.at(-2));ink.lineTo(...points.at(-1));ink.stroke();
   };

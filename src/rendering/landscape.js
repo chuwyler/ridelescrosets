@@ -304,6 +304,7 @@ function surface(land,mask,rig,forest,sky,relief,alpine,walls){
   }
   if(land.works)for(const [i,a] of land.works.snow)print(i,a);
   land.printSnow=(i,a)=>{
+    if(a===null){pixels.fill(0,i*4+1,i*4+4);lake.needsUpdate=true;return}
     print(i,a);
     lake.addUpdateRange(i*4,4);
     lake.needsUpdate=true;

@@ -1,3 +1,4 @@
+import {multiplayer} from "./online.js";
 import {boardTram,stepTram,platform} from '../world/tram.js';
 import {boardChair,stepChair} from "../world/chairs.js";
 import {pickup,hook,unhook,stepTow} from "../world/ripaille.js";
@@ -169,6 +170,7 @@ async function init(){
     if(mode!=='ski')return;
     if(key==='KeyH'){s.saluteAt=performance.now();s.drinkTime=s.sip=0}
     fx.shout(key);
+    land.room.voice=key;
     el('voiceLine').textContent=key==='KeyH'?'Hack the planet!':'Arr Harr!';
     clearTimeout(captionTimer);
     captionTimer=setTimeout(()=>el('voiceLine').textContent='',key==='KeyH'?1800:2600);
@@ -237,7 +239,11 @@ async function init(){
     el('help').style.opacity=waiting?'1':'';
     if(!waiting&&!el('help').hidden)el('help').animate([{opacity:1,offset:0},{opacity:1,offset:.88},{opacity:0}],7500);
   }
+  const online=multiplayer(land,fx,()=>s);
+  ride.addEventListener("click",e=>{if(!online.valid())e.stopImmediatePropagation()},true);
+  el("nickname").onkeydown=e=>{e.stopPropagation();if(e.key==="Enter")ride.click()};
   const plannerUI=planner(land,mapImage,(point,region,activity)=>{
+    if(!online.valid()){el("mapBack").click();el("nickname").reportValidity();return}
     sport=activity;drop=point;area=region;
     try{
       draw??=view(land,el('mountain'),alpine,undefined,hour.valueAsNumber);
@@ -292,6 +298,7 @@ async function init(){
   function go(){
     if(race?.active)return;
     launch(spawn());
+    online.join();
     if(COUNT_RUNS)count(sport);
   }
   function stop(){
@@ -311,6 +318,7 @@ async function init(){
     }));
   }
   function back(){
+    online.leave();
     if(mode==='route')plannerUI.closeRoute();
     set('map');plannerUI.home(points);preview.enter();
   }
@@ -320,7 +328,7 @@ async function init(){
   }
   function hud(){
     const speed=s.tram?s.tram.velocity||0:s.walk?.onFoot?s.walk.speed||0:s.v;
-    const metrics=Math.round(s.y+s.air)+' m ASL · '+Math.round(3.6*Math.abs(speed||0))+' km/h';
+    const metrics=land.room.status+" · "+Math.round(s.y+s.air)+' m ASL · '+Math.round(3.6*Math.abs(speed||0))+' km/h';
     let status='';
     if(s.tram){
       const t=Math.ceil(s.tram.remaining);
