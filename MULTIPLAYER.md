@@ -50,3 +50,11 @@ Approach the same chair loading lane together on skis or a snowboard. For the Ri
 The T-bar takes two riders, Crosets takes eight, other chairs take five and the cable car takes up to sixteen. A full chair or bar sends the next rider to the following carrier. The platter stays single. The gondola leader can toggle 10× for the group with E. If they leave, the lowest occupied place takes control.
 
 Update the PHP API and game together and reload all clients. Shared trips require the PHP server. To test locally, run `node tools/check-lifts.mjs` against a disposable installation at http://127.0.0.1:8282/.
+
+## Admin session history
+
+Sign in at /ride/admin/ and filter Session history by nickname to see individual visits and combined rider time. Times use Europe/Zurich, including summer time. Nicknames are self-selected and may be shared. Durations measure the interval between the first and last accepted updates, including stops. Leaving, a kick, a nickname or mode change, or more than 12 seconds without updates ends a visit. Walking and riding lifts keep the previous ride mode.
+
+The server saves the latest 1,000 completed visits within 30 days in protected data/sessions.json. Expired entries are pruned on subsequent requests. Only authenticated admins receive history. Fresh snowfall leaves these records intact. Visits completed before installation have no individual history.
+
+For local checks only, set TEST_ADMIN to the disposable server's password and run node tools/check-sessions.mjs with Apache on 127.0.0.1:8282 and Chromium installed.

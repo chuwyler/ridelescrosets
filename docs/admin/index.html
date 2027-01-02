@@ -10,6 +10,10 @@ button{cursor:pointer;background:#83ead5}button:hover{background:white}
 canvas{width:100%;max-width:500px;display:block;border-radius:16px;margin:20px 0}
 td,th{text-align:left;border-bottom:1px solid #435570;padding:.6em}
 table{width:100%;white-space:nowrap}div{overflow:auto}#message{color:#ffd29d}
+#sessions{max-height:28rem;font-size:.94rem;font-variant-numeric:tabular-nums}
+#sessions th{position:sticky;top:0;background:#213853;color:#baf7eb}
+#sessions tr:hover{background:#192f4e}
+#summary{color:#83ead5}
 </style>
 <small>LES CROSETS / ADMIN</small><h1>Mountain desk</h1>
 <form id="login"><input required type="password" autocomplete="current-password" aria-label="Admin password" placeholder="Admin password"><button>Sign in</button></form>
@@ -19,5 +23,10 @@ table{width:100%;white-space:nowrap}div{overflow:auto}#message{color:#ffd29d}
 <div><table><thead><tr><th>Nickname<th>Activity<th>Altitude<th>Speed<th>Online<th>Action</tr></thead><tbody></tbody></table></div>
 <canvas width="900" height="900" aria-label="Live player positions on the piste map"></canvas>
 <button id="reset">Fresh snowfall</button><button id="logout">Sign out</button>
+<h2>Session history</h2>
+<label>Nickname <input type="search" id="find" placeholder="All riders"></label>
+<p id="summary"></p>
+<div id="sessions"><table><thead><tr><th>Nickname<th>Ride<th>Started<th>Last seen<th>Duration<th>Status</tr></thead><tbody id="visits"></tbody></table></div>
+<p>Swiss local time · Duration runs from first to last connection, including stops. Up to 1,000 completed sessions from the last 30 days.</p>
 <h2>Activity by day · UTC</h2><div><table><thead><tr><th>Date<th>Sessions<th>Distance</tr></thead><tbody id="days"></tbody></table></div>
-</main><script src="desk.js"></script></html>
+</main><script src="desk.js?v=2"></script></html>

@@ -14,6 +14,11 @@ function saveFile(string $file,array $value): void {
 function loadFile(string $file,array $default=[]): array {
     return is_file($file)?json_decode(file_get_contents($file),true,12,JSON_THROW_ON_ERROR):$default;
 }
+// Keep completed visits out of the high-frequency position updates.
+function visit(array $p,string $status): array {
+    return ['name'=>$p['name'],'mode'=>$p['mode']??str_replace('seat-','',$p['sport']),
+        'start'=>$p['since'],'end'=>$p['seen'],'status'=>$status];
+}
 function pagePath(int $page): string {return DIR.'snow'.($page%PAGES).'.json';}
 function number(mixed $v,float $min,float $max): float {
     if(!(is_int($v)||is_float($v))||!is_finite($v)||$v<$min||$v>$max)fail(422);
@@ -78,7 +83,11 @@ if($admin){
 }
 $db=loadFile(DIR.'world.json',['online'=>[],'bans'=>[],'epoch'=>bin2hex(random_bytes(8)),'next'=>0,'days'=>[]]);
 $online=&$db['online'];
-foreach($online as $key=>$r)if($now-$r['seen']>12)unset($online[$key]);
+$finished=[];
+foreach($online as $key=>$r)if($now-$r['seen']>12){
+    $finished[]=visit($r,'Timed out');
+    unset($online[$key]);
+}
 $db['bans']=array_filter($db['bans'],fn($end)=>$end>$now);
 $today=gmdate('Y-m-d');
 $db['days'][$today]??=['sessions'=>0,'metres'=>0];
@@ -90,14 +99,27 @@ if($op==='reset'){
 }elseif($op==='kick'){
     $key=$in['id']??'';
     if(!is_string($key)||!isset($online[$key]))fail(404);
+    $finished[]=visit($online[$key],'Kicked');
     $db['bans'][$key]=$now+900;unset($online[$key]);
     $db['bans']=array_slice($db['bans'],-100,null,true);
-}elseif($op==='leave')unset($online[$id]);
+}elseif($op==='leave'){
+    if(isset($online[$id]))$finished[]=visit($online[$id],'Left');
+    unset($online[$id]);
+}
 elseif(!$admin){
     if(isset($db['bans'][$id]))fail(403);
     $prev=$online[$id]??null;
     if(!$prev&&count($online)>=16)fail(503);
     if($prev&&$now-$prev['seen']<.09)fail(429);
+    $p['mode']=str_replace('seat-','',$p['sport']);
+    if($prev){
+        $old=visit($prev,'Changed');
+        if($p['mode']==='foot')$p['mode']=$old['mode'];
+        if($old['name']!==$p['name']||$old['mode']!==$p['mode']){
+            $finished[]=$old;
+            $prev=null;
+        }
+    }
     if(!$prev)$db['days'][$today]['sessions']++;
     $p+=['id'=>$id,'seen'=>$now,'since'=>$prev['since']??$now];
     // Seat allocation runs under the same exclusive lock as presence updates.
@@ -188,6 +210,16 @@ elseif(!$admin){
         $cursor=min($db['next'],($page+1)*PAGE);
     }
     $out=['id'=>$id,'rows'=>$rows,'cursor'=>$cursor];
+}
+if($finished||$admin||($db['pruneAt']??0)<=$now){
+    $file=DIR.'sessions.json';
+    $past=loadFile($file);
+    $history=array_filter(array_merge($past,$finished),fn($r)=>$r['end']>$now-30*86400);
+    usort($history,fn($a,$b)=>$b['end']<=>$a['end']);
+    $history=array_slice($history,0,1000);
+    if($history!==$past)saveFile($file,$history);
+    $db['pruneAt']=$now+3600;
+    if($admin)$out['sessions']=array_merge(array_map(fn($p)=>visit($p,'Online'),array_values($online)),$history);
 }
 saveFile(DIR.'world.json',$db);
 flock($lock,LOCK_UN);
